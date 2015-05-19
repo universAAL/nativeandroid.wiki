@@ -1,0 +1,528 @@
+<span style="font-size: small"> [[Refactoring_current_middleware |<< prev]] </span> <span style="font-size: medium"> | [[Home|1]] [[Refactoring_current_middleware|2]] [[High_Level_Design|3]] [[Low_Level_Design_2|4]]  [[Android_Installation_Instructions_and_General_Info|5]] [[UAAL_Android_Middleware_Developer_Guide|6]] [[UAAL_Android_Application_Developer_Guide|7]] [[LightSample_2|8]] <!--[[MW2.0|9]]--> | </span> <span style="font-size: small"> [[Low_Level_Design_2 |next >>]] </span> <p align="right">[http://forge.universaal.org/mediawiki/index.php?title=Home&action=pdfbook Download universAAL on Android wiki pages as a PDF book]</p> 
+
+
+<font size="6"> High Level Design </font>
+
+
+__TOC__
+== "Non-Intrusive universAAL" principles ==
+The Non-Intrusive universAAL principles are as follows:
+* Separate AAL applications into universAAL-specific and non-universAAL-specific parts
+* Map/ground/markup/inject universAAL specific code to/into non-universAAL specific code
+* Connect universAAL parts to the non-universAAL parts as non-intrusively as possible
+
+[http://forge.universaal.org/gf/download/docmanfileversion/7/300/NonIntrusiveUniversAAL.ppt  A presentation about Non-Intrusive universAAL design approach and a reference design of uAAL/Android service management] .
+
+
+
+== Android modularity options ==
+=== Static components reuse ===
+In Android you can specify an application as a library and let other applications reuse the components of the application declaratively (staticly). This way, we can have a library per current POM artifact. Each library could specify the middleware components to be reused by other applications in its manifest. In our case we bus.service could specify in its manifest:
+
+<pre>
+<manifest>
+  ...
+  <application>
+    ...
+     
+ <service android:name="org.universaal.middleware.service.impl.android.RegisterCallerService" />
+ <service android:name="org.universaal.middleware.service.impl.android.ServiceCallService" />
+ 
+    ...
+  </application>
+</manifest>
+</pre>
+
+And bus.context could specify 
+<pre>
+<manifest>
+  ...
+  <application> 
+   ...
+ <service android:name="org.universaal.middleware.context.impl.android.RegisterPublisherService"/>
+ <service android:name="org.universaal.middleware.context.impl.android.SendEventService" />
+    ...
+  </application>
+</manifest>
+</pre>
+
+After that (an) actual ''universAAL middleware application(s)'' can select any subset of the buses functionality they need:
+
+<pre>
+<manifest>
+  ...
+  <application>
+    <uses-library android:name="org.universaal.middleware.service.impl.android" />
+    <uses-library android:name="org.universaal.middleware.context.impl.android" />
+    ...
+ <service android:name="org.universaal.middleware.service.impl.android.RegisterCallerService" />
+ <service android:name="org.universaal.middleware.service.impl.android.ServiceCallService" />
+ <service android:name="org.universaal.middleware.context.impl.android.RegisterPublisherService"/>
+ <service android:name="org.universaal.middleware.context.impl.android.SendEventService" />
+    ...
+  </application>
+</manifest>
+</pre>
+
+For example, suppose that on some devices the service bus will not be used. On such devices, the components of the Service Bus could be omitted. The manifest such a ''universAAL middleware application'' could be:
+
+<pre>
+<manifest>
+  ...
+  <application>
+    <uses-library android:name="org.universaal.middleware.service.impl.android" />
+    <uses-library android:name="org.universaal.middleware.context.impl.android" />
+    ...
+
+ <service android:name="org.universaal.middleware.context.impl.android.RegisterPublisherService"/>
+ <service android:name="org.universaal.middleware.context.impl.android.SendEventService" />
+    ...
+  </application>
+</manifest>
+</pre>
+
+Now suppose a company ACME has produced an enhanced version of the ServiceBus. The ''universAAL middleware application(s)'' could use the library of ACME and switch to the usage of the ServiceBus of ACME:
+
+<pre>
+<manifest>
+  ...
+  <application>
+    <uses-library android:name="org.acme.middleware.enhancedservice.impl.android" />
+    <uses-library android:name="org.universaal.middleware.context.impl.android" />
+    ...
+ <service android:name="org.acme.middleware.enhancedservice.impl.android.RegisterCallerService" />
+ <service android:name="org.acme.middleware.enhancedservice.impl.android.ServiceCallService" />
+ <service android:name="org.universaal.middleware.context.impl.android.RegisterPublisherService"/>
+ <service android:name="org.universaal.middleware.context.impl.android.SendEventService" />
+    ...
+  </application>
+</manifest>
+</pre>
+
+Please note that the ACME library will have to be installed on the device in order to be used. Please note that there is neither versioning control nor export control. In Android the application either exports all its components or none of them. OSGi is clearly superior in this aspect.
+
+Please note that applications can have several alternative implementations of the same component, they can declare them in the Manifest and select the active implementation by using enabled attribute. While some components can be disabled in one application, they can be reused and be enabled in other, "importing" applications.
+
+<pre>
+<manifest>
+  ...
+  <application>
+    <uses-library android:name="org.acme.middleware.enhancedservice.impl.android" />
+    <uses-library android:name="org.universaal.middleware.context.impl.android" />
+    ...
+ <service android:name="org.acme.middleware.enhancedservice.impl.android.RegisterCallerService" />
+ <service android:name="org.acme.middleware.enhancedservice.impl.android.ServiceCallService" />
+
+ <!-- An alternative implementation of org.acme.middleware for low power devices. 
+      Set the enabled attribute to true to enable it, and disable the org.acme.middleware.enhancedservice
+      components.
+  -->
+ <service android:name="org.acme.middleware.lowpower.service.impl.android.RegisterCallerService" enabled="false" />
+ <service android:name="org.acme.middleware.lowpower.service.impl.android.ServiceCallService" enabled="false" />
+
+ <service android:name="org.universaal.middleware.context.impl.android.RegisterPublisherService"/>
+ <service android:name="org.universaal.middleware.context.impl.android.SendEventService" />
+    ...
+  </application>
+</manifest>
+</pre>
+
+=== Partition of universAAL middleware on Android to modules and dynamic reuse of components ===
+There exist different options for partitioning universAAL middleware on Android to modules. An important distinction must be made between the Android and OSGi frameworks: while in OSGi inter-module communication is lightweight, by simple Java method calls, in Android inter-module communication is more heavyweight since it involves marshalling and inter-process-communication. Due to this distinction, the OSGi basic module - bundle, does not map one-to-one to Android application; and OSGi services does not map one-to-one to Android services. Due to performance considerations, Android services should be more course grained than their OSGi counterparts. In addition, it has to be noted that the modularity support of Android is inferior to that of OSGi since Android does not support versioning.
+
+First of all, it is important to mention that in any option the universAAL middleware will have to expose Android services to its clients (AAL applications) - services such as registerCaller or sendCall. The question is how to partition the middleware internally - for example how the P2P connectors, Communication Modules and the buses should be packaged and how they should communicate one with another, not with the middleware clients (AAL applications).
+
+'''The first option''' for partitioning universAAL middleware is to not partition it at all, but to use it as one module - putting all the middleware packages in one Android component in one Android application, as '''a plain Java application'''. The advantage of this approach is that it is lightweight. However, the disadvantage that it would be not simple to provide reduced functionality (for example running a reduced number of buses), or to provide alternative functionality for some of the middleware parts. The middleware classes will be more coupled than in the Android implicit service call approach, no dynamic replacement or update of middleware classes will be possible. No lazy loading of parts of middleware will be possible and no lifecycle management by the Android framework to parts of middleware will be provided ( only to the whole middleware component).
+
+'''The second option''' is to partition universAAL middleware parts as '''"local Android services"'''. The ''local Android services'' are described in the google documentation - [http://developer.android.com/reference/android/app/Service.html#LocalServiceSample]. Please note that the google documentation contains a memory leak, so please read [http://www.ozdroid.com/#!BLOG/2010/12/19/How_to_make_a_local_Service_and_bind_to_it_in_Android this good article about Android local services and Android services in general]
+
+The local Android service is a regular Android service which returns a local binder object from its onBind() method. From this binder object, plain old java objects can be received by the caller in the same application, by regular Java method calls. Such usage of the binder classes can be seen as a hack on the original Android service mechanism. Anyway, such local Android service can be used only from the same process and consequently, only from the same application. Since this such a service could crash if called from other Android applications, it should be only called explicitly and should not participate in the regular "remote" Android service calls. The advantages of the local Android services that it is lightweight, it can be reused by statically declaring it in other applications using static reuse of libraries in Android and its lifecycle will be managed by the Android framework However, it provides more coupling than with regular remote Android services, no dynamic code reuse can be done - the local services will not be able to be reused dynamically in other Android applications, and the callers of the local services will not be able to use alternative middleware parts in other Android applications since they will be coupled to the local, in-the-same-Android-application components.
+
+'''The third option''' is to package the middleware components as '''remote Android services in the same application'''. The disadvantage of this approach is that it is more heavyweight than the previous two - it will involve marshalling/unmarshalling of objects and sending messages between all the involved components even in the same application. It should be considered cautiously weather we want to incur such performance overhead. In this approach, a message sent from ServiceBus to Communication Modules will be marshalled/unmarshalled in order to be marshalled/unmarshalled while being sent from Comm Modules to each of the Peer objects on the device. The initial marshalling/unmarshalling of the message sent from ServiceCaller to the ServiceBus is inevitable in all the approaches, since the ServiceCaller and the ServiceBus have to reside in different applications. 
+
+Citing  [http://picisblog.blogspot.com/2008/02/introduction-google-and-open-handset.html a blog post from ProSyst, comparing OSGi and Android]:
+
+''The key difference between the two platform's service models is the service access. In OSGi, services are lightweight. They are accessed using direct method calls, they are easy and cheap to use. In Android, services are heavyweight. They are accessed using inter-process communication, which makes service access slower and more expensive. This leads to a different style of using services. In OSGi, services are used extensively and they play a very important role in keeping components lightweight and loosely coupled. In Android, services are coarse grained and will likely be used much less frequently. While in OSGi services can be used as plugins to other applications, in Android they are closer to the traditional web service model.''
+
+The advantages of this approach comparing with the local services is lazy loading, loose coupling between parts of middleware and possibility of dynamic reuse of the middleware parts in other Android applications representing universAAL middleware. 
+
+To exemplify lazy loading - the ServiceBus will not start until a ServiceCall or a Service registration occurs.  Once the service call/ service registration is handled, the Service Bus can be unloaded again, until the next service call. This way, if service calls/registrations are rare on some Android device, the Service Bus can be unloaded most of the time, saving memory and resources. The same goes for other buses, and even for the Comm Modules themselves, if properly designed for Android, - if no messages will arrive from the peers or from the buses, the Comm Modules component can be unloaded most of the time. 
+
+Loose coupling and dynamic reuse enables dynamically changing the middleware parts being used by the middleware. For example, during the running of middleware, another Android application, let's say provided by ACME company, could declare a higher priority for its ServiceBus (more precisely for the remote Android services provided by its ServiceBus). Once the application of the ACME company is installed, new calls to the ServiceBus from Comm Modules and from AAL applications will be rerouted to the ServiceBus of ACME. This way any component can be switched dynamically by installing an application that will declare components with higher priorities. Unfortunately, no "semantic match making" can be done in Android to choose the best matching component - the components either match or do not match, and if there are several matching components the one with the highest priority is chosen. See [[High_Level_Design#Android_component_matching|here]] about match-making of Android between services and activities. In order to provide a sort of "semantic match-making" and choose the best matching component among multiple options, the caller can poll the matching components using ''Context.getPackageManager().queryIntentActivities()/queryIntentServices()'' and perform the matching itself.
+
+Please also note that such "overriding" behavior can constitute a security breach - any application can put a higher priority on its own version of ServiceBus and could replace the ServiceBus without any control of the user. This way all the security mechanisms imposed on AAL applications inside the ServiceBus provided by universAAL.org can be nullified. It is not clear how such a security breach can be handled in Android.
+
+The disadvantage of this and the previous approaches is that none of the middleware components will be able to be updated dynamically - the whole application will have to be reinstalled in order to change one part. To overcome this disadvantage '''the fourth option''' - packaging middleware components as '''remote Android services, each in its own Android application'''. For example, Service Bus will reside in a uAAL ServiceBus Android application - it will be able to be updated dynamically, without a need to reinstall all other components. It could even be done on the fly, while other buses continuing to run and send/receive messages. The disadvantage of this approach is more complex installation of the universAAL middleware, as multiple Android applications. Regarding programmatic installation of Android applications - see [[High_Level_Design#Installing_and_Uninstalling_of_applications|here]].
+
+The advantages and disadvantages of all the options are summarized in the following table:
+{| border="1"
+|-
+! Modularity Options
+! Lightweight (no marshalling/IPC)
+! Lifecycle Management
+! Static Declarative Reuse
+! Loose Coupling
+! Lazy Loading
+! Dynamic Reuse
+! Dynamic (On the fly) Update on a per component basis
+|-
+| Plain Old Java classes
+|  yes
+|  no
+|  no
+|  no
+|  no
+|  no
+|  no
+|-
+| Local Android Services
+|  yes
+|  yes
+|  yes
+|  no
+|  no
+|  no
+|  no
+|-
+| Remote Android Services in the same application
+|  no
+|  yes
+|  yes
+|  yes
+|  yes
+|  yes
+|  no
+|-
+| Remote Android Services in separate applications
+|  no
+|  yes
+|  yes
+|  yes
+|  yes
+|  yes
+|  yes
+|}
+
+=== Android component matching ===
+In Android the counterpart of ServiceRequest and ContextEvent is Intent. The counterpart of ServiceProfile and Context Subscription is IntentFilter. When components are called implicitly, the sender either sends an Intent to an Activity or a Service, or broadcasts an Intent to multiple BroadCastReceivers. In case of Activity/Service only one matching component receives the Intent and is invoked, according to the Intent-Filters of the components declared in the manifest. The matching algorithm is described [http://developer.android.com/guide/topics/intents/intents-filters.html#ires here]. The matching resembles the matching done in OSGi by using filters on the caller side and properties attached to the OSGi service during the registration. Please note that in case of OSGi the caller (of the getServiceReferences method) specifies the filter, while in Android the filter is specified by the callees. Similarly to OSGi, if several matching components are found, the priorities/rankings declared by the components are used to decide which component should be invoked. For components with the same priority, in OSGi the decision is made based on the PID of the component, while in Android it is not documented. It seems that for components in the same application, the component that appears earlier in the manifest is chosen - see  [[High_Level_Design#.22android:priority.22_attribute_behavior_in_services_and_activities|the section below]] about the priority usage in Android.
+
+The same problem of selection of best component to provide a service is shared by OSGi and Android. In contrast to Semantic Services, where the more specific semantic service is chosen among the matching ones, in Android and OSGi the matching test is binary - the component either matches or does not match, no consideration is given to more specifically matching components. The ''best'' component is selected solely on the basis of priorities and order of declaration. 
+
+Additional ''feature'' of Android is that the priorities function differently for Services and Activities - see [[High_Level_Design#.22android:priority.22_attribute_behavior_in_services_and_activities|the section below]], and this difference is not documented - we had to discover it ourselves by trial and error.
+
+In case of BroadCastReceivers, the priorities of the receivers define the order of receiving of the broadcasted Intents.
+
+==== "android:priority" attribute behavior in services and activities ====
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/AndroidAppSelection.png|200px|thumb|right|Equal priority activity selection window]]
+This attribute is described within intent-filter tag. Priority is expressed by integer value (the bigger the higher priority). By default priority is considered "0".
+
+*In '''services''' priorities are checked in a sequence defined in android manifest. This means that if multiple services declare (or don't at all) to be the same priority, first service will be called. In all other cases only the higher priority service is called to handle intent. Even when multiple services with the same priority are available and first service is "busy", other service will not handle intent, it will be put on queue for first service. Also if higher priority service capable of handling intent exists as a component of other application, it will be called instead of original application service (service "overtaken" by third party)!
+
+*In '''activities''' priorities can only be lowered. Maximum (and default) priority is "0". Most google provided activities such as dialer or messenger have this priority set. If there are multiple activities with the same priority that may handle the intent, GUI selection tool (picture on right) will be displayed for the user to pick activity. If activity priority is specified lower, other activity will be called instead. Activities matching intent in different application are treated the same way: displayed as option in case of same priority, so not called in case of lowered priority.
+
+<span style="color:red">'''GOTCHA:<ref> According to [http://en.wikipedia.org/wiki/Gotcha_%28programming%29] :
+''In programming, a gotcha is a feature of a system, a program or a programming language that works in the way it is documented but is counter-intuitive and almost invites mistakes because it is both enticingly easy to invoke and completely unexpected and/or unreasonable in its outcome.''
+ </ref>''' Activity-filter MUST have default category declared in the manifest to handle implicit intents
+  <category android:name="android.intent.category.DEFAULT">
+</span>
+
+== General Android Points ==
+=== Constantly running (unkillable in most cases) services ===
+Foreground services:
+[http://developer.android.com/guide/topics/fundamentals/services.html#Foreground] .
+ 
+''A foreground service is a service that's considered to be something the user is actively aware of and thus not a candidate for the system to kill when low on memory. A foreground service must provide a notification for the status bar, which is placed under the "Ongoing" heading, which means that the notification cannot be dismissed unless the service is either stopped or removed from the foreground.''
+
+The foreground services will have highest priority to remain not killed by the system even when the battery/resources will become low. Even if it is killed, it will be restarted by the system automatically, as soon as possible.
+
+=== Services started at boot time ===
+Explained here - [http://stackoverflow.com/questions/2784441/trying-to-start-a-service-on-boot-on-android]
+The services could be started by a BroadcastReceiver that should listen to android.intent.action.BOOT_COMPLETED events. The application should declare usage of permission android.permission.RECEIVE_BOOT_COMPLETED.
+
+=== Querying Meta-Data of applications ===
+The information about installed applications can be obtained by [http://developer.android.com/reference/android/content/pm/PackageManager.html#getInstalledApplications%28int%29 android.content.pm.PackageManager.getInstalledApplications() ], and by other methods of the PackageManager.
+
+The PackageManager can be obtained from Context by [http://developer.android.com/reference/android/content/Context.html#getPackageManager%28%29 android.content.Context.getPackageManager()]
+
+=== Listening to application installation/uninstallation events ===
+BroadCastReceiver to receive intents ACTION_PACKAGE_ADDED, ACTION_PACKAGE_REPLACED, ACTION_PACKAGE_REMOVED, ACTION_PACKAGE_CHANGED.
+See an example of [http://www.devdaily.com/java/jwarehouse/android/core/java/com/android/internal/content/PackageMonitor.java.shtml PackageMonitor application - that listens to such events].
+
+=== Installing and Uninstalling of applications ===
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/install.png|200px|thumb|left|Install window preview]]
+Installing (so as uninstalling) is managed by Application Manager built in Android system. To invoke install of the apk package you are required to create Intent with specific type, and URI(path of apk). Installing process is very like Android Market: after intent has been issued user has to confirm application permissions manually or cancel the process.[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Overwrite_warning.png‎|200px|thumb|right|Additional overwriting warning before installing]]
+
+Installing package which already exist in the current system (overwrite) is done exactly the same way. The only difference is that user will be warned about overwriting another application (most likely updating).
+
+Install intent is constructed by the following code:
+   Intent intent = new Intent(Intent.ACTION_VIEW);
+   intent.setDataAndType(Uri.fromFile(new File(''path_to_apk'')),
+                         "application/vnd.android.package-archive");
+
+'''Note:''' although Android has permissions "android.Manifest.permission.INSTALL_PACKAGES" and "android.Manifest.permission.DELETE_PACKAGES", they are used by system it self only and are not required to initiate package install/uninstall process
+
+
+
+
+
+
+
+
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Remove2.png‎|300px|thumb|left|Remove window preview]]
+Uninstalling is similar to installing:
+   Uri packageURI = Uri.parse("package:"+''AplicationPackageName'');
+   Intent uninstallIntent = new Intent(Intent.ACTION_DELETE, packageURI);
+
+
+
+
+
+
+
+
+
+
+
+
+'''Example:''' code might be located here: http://forge.universaal.org/svn/nativeandroid/sandboxes/kestutis/PackageModification/ (complete Eclipse project)
+
+=== Creating Android components dynamically ===
+In Android all the components except for BroadcastReceivers have to be registered declaratively in the Manifest. BroadcastReceivers can also be created and registered and unregistered dynamically by calling [http://developer.android.com/reference/android/content/Context.html#registerReceiver%28android.content.BroadcastReceiver,%20android.content.IntentFilter%29 android.content.Context.registerReceiver() ] and 
+[http://developer.android.com/reference/android/content/Context.html#unregisterReceiver%28android.content.BroadcastReceiver%29 android.content.Context.unregisterReceiver()]. It has to be noted that dynamically registered BroadcastReceivers will not be called once their application is unloaded, only statically registered BroadcastReceivers (in the Manifest) will be called. That means that the application should unregister all the BroadcastReceivers that it registered dynamically, before unloading.
+
+In the Device architecture of OSGi a driver registers an OSGi service per each discovered device. To mimic this design in Android, a BroadcastReceiver can be registered per each discovered device and unregistered later once the device disappears. The broadcast receiver can use some category as its ID, so the Intents with a category holding this ID will be received only by this broadcast receiver.
+
+=== Broadcast Receivers ===
+Broadcast receivers are components which are used for observing environment until specific intent is broadcasted. Although the Intent class is used for sending and receiving these broadcasts, the Intent broadcast mechanism here is completely separate from Intents that are used to start Activities with Context.startActivity(). There is no way for a BroadcastReceiver to see or capture Intents used with startActivity(); likewise, when you broadcast an Intent, you will never find or start an Activity. These two operations are semantically very different: starting an Activity with an Intent is a foreground operation that modifies what the user is currently interacting with; broadcasting an Intent is a background operation that the user is not normally aware of.
+
+There are two types of broadcast receivers. Differences of them are explained in the table below.
+{| border="1" width = "70%"
+|-
+|'''Subject/Type of receiver'''||'''Declared in the manifest'''||'''Registered dynamically'''
+|-
+|Creating||Has to be declared in the manifest before compilation||Can be created at runtime
+|-
+|Starting||By default it is always started, but it is possible to control android:enabled tag with PackageManager.setComponentEnabledSetting() method||Have to be registered and later on unregistered manually by registerReceiver() and unregisterReceiver() methods
+|-
+|Listening time||Listening while attribute android:enabled is set to true||Listening while registered
+|}
+
+Broadcast receivers are not loaded in "waiting period". Upon receiving intent which matches their filter, onReceive() method is called. Code within this method should be as light as possible for best performances.
+Same as for activities and services android:priority tag sorts the calling order, but several broadcast receivers ('''NOTE:''' all broadcast receivers matching intent will be activated) might be started simultaneously in separate processes, so it is not possible to expect passing results between receivers based only on priority. For this purpose use Context.sendOrderedBroadcast() method.
+
+Android System always sends broadcasts about events (list might be found on ''SDK install path''\platforms\android-''API version''\data\broadcast_actions.txt). You can also send your own broadcasts. There are implicit and explicit broadcasts. Same as for activities and services calling implicit broadcast consults intent filters for matching sender to receiver. Broadcasted explicit intents target specific class name only.
+
+In order to send an explicit Intent, the class of the receiving component must be specified in the Intent. Specifying the class can be done by two ways:
+
+1. by setClassName() method to specify class name as string
+   Intent intent = new Intent(...);
+   intent.setClassName("org.example", "org.example.MyBroadcastReciever");
+   sendBroadcast(intent);
+'''Note:''' you must specify full qualified class name
+
+2. by setClass() method to specify class passing it self as a parameter
+   Intent intent = new Intent(...);
+   intent.setClass(Package context, Class name.class);
+   sendBroadcast(intent);
+
+== Specific Design Points ==
+=== P2P connectors and Communication Modules ===
+The uAAL P2P connectors should run as "foreground services" (unkillable). They probably should start at the boot time automatically. After MW 2.0, though, the P2P connections are managed by jSLP and jGroups libraries, which require a working network connection. Therefore for the 2.0 port these cannot be always running, only when there is a connection.
+
+==== Peer representation ====
+Connectors can represent the peers in the following way:
+# They can register a BroadcastReceiver per each peer with a category holding the ID of the peer.
+# They can just provide an Android service that will receive the IDs of the peers to send them the message.
+
+'''A question:''' Why the peers cannot be represented as Android services, similar to OSGi services representing devices in the OSGi Device Access Specification ?
+
+'''The answer:''' Because in Android the services cannot be registered dynamically. Only broadcast receivers can be registered dynamically.
+
+==== Lazy Communication Modules implementation options ====
+If Communication Modules will reside in a different component from Connectors, the question would be it should be a collection of lazy components (probably Android services) or should it be a constantly running component or components, such as foreground service. Several options are possible for lazy Communication Modules:
+# Not to be lazy but to be constantly running and holding all the peers and buses in its memory
+# Comm Modules will be oblivious to peers and local buses. It will not implement any methods for registration of peers and buses. It will poll the connectors for all their peers and after that poll every peer for their buses, every time a message arrives. In addition, the Comm Modules will poll the local buses. ''Seems to be too much overhead each time Comm Modules is loaded.''
+# A new ContentProvider for peers and buses will provided. The connectors will fill this provider with peers. Once a connector stops, it will remove all its peers from the ContentProvider. The buses will fill ContentProvider with local buses info. The Comm Modules will fill ContentProvider with the buses of the remote peers, it will be notified about. This way ContentProvider will serve as persistent data structures of the Modules in the OSGi version. The components could be lazy - they could just be loaded when a message (from a remote peer or from a local bus arrives), or when a new bus is added to one of the peers.
+# The same as with the previous option, but ContentProvider will be accessed only by Comm Modules. The Connectors and Buses will register itself with the Modules, which, in turn, will persist them using ContentProvider. This way ContentProvider will be hidden from the Connectors and the buses. The Modules functionality, apart from registering remote peers and local buses is decryption/encryption of the messages.
+
+=== MetaData Extenders (for declarative registering ServiceCallees and ContextSubscribers) ===
+The Metadata extenders should [[High_Level_Design#Listening_to_application_installation.2Funinstallation_events| listen to the events of adding/removing/changing packages]] and 
+[[High_Level_Design#Querying_Meta-Data_of_applications| query meta data of the changed packages]] in order to update the registration of ServiceCallees and ContextSubscribers.
+
+After adding, removing and updating packages broadcast is sent by Android system. This broadcast may be noticed by registering a broadcast receiver on "android.intent.action.PACKAGE_ADDED / PACKAGE_REMOVED / PACKAGE_REPLACED" actions accordingly. PACKAGE_REPLACED broadcast is never broadcasted alone. In case of the the actual package update all 3 actions are broadcasted in this logical order: PACKAGE_REMOVED, PACKAGE_ADDED, PACKAGE_REPLACED.
+
+Intent which comes with broadcast contains package name which was effected. After extracting package name it is possible to query package for a list of its components (e.g. services). Then each component has to be queried separately for Bundle object which contains meta-data.
+
+Implementation example may be found here: http://forge.universaal.org/svn/nativeandroid/sandboxes/kestutis/MetaDataExtraction/
+
+=== Communication of AAL applications with the middleware ===
+universAAL platform will run as an Android application/several Android applications that will provide Android services to AAL Android applications. For example, RegisterServiceCaller and CallService Android services for the ServiceBus and RegisterContextPublisher and PublishEvent for the ContextBus. AAL Applications will [http://developer.android.com/reference/android/content/Context.html#bindService%28android.content.Intent,%20android.content.ServiceConnection,%20int%29  bind] to the middleware Android services,  create an [http://developer.android.com/reference/android/os/Messenger.html android.os.Messenger] for receiving messages from a middleware Android service and another Messenger for sending messages to the  middleware Android service. All the communication with the middleware Android services will be done via the Messenger classes, by [http://developer.android.com/reference/android/os/Messenger.html#send%28android.os.Message%29 android.os.Messenger.send(Message) method]. The [http://developer.android.com/reference/android/os/Message.html#setData%28android.os.Bundle%29 Message.setData(Bundle)] will be used for passing messages between the buses and the applications. The Messenger for receiving messages will be set to the field replyTo of the sent [http://developer.android.com/reference/android/os/Message.html android.os.Messages].
+
+A remark about Android services lifecycle - the Android service is destroyed once unbound if it was started with bind() method. The Android service remains bound until the last of bound "callers" is unbound by unbindService(). If the service was started with start() method, it runs until stop() method is called.
+
+See [http://developer.android.com/reference/android/app/Service.html#RemoteMessengerServiceSample here] for example of inter-application communication in Android using os.android.Messengers.
+
+=== The service management ===
+See slides 19-22 of [http://forge.universaal.org/gf/download/docmanfileversion/7/300/NonIntrusiveUniversAAL.ppt this presentation]. 
+==== Lazy ServiceBus components ====
+In order for the ServiceBus components to be lazy, where should the AndroidServiceCalleeProxies and AndroidServiceCallerProxies be stored? Possible options for AndroidServiceCalleeProxies:
+# The ServiceBus components will not be lazy
+# Every time a ServiceBus component is loaded (for example once the first ServiceRequest after unloading arrives) - the ServiceBus will call ServiceMetadataExtender that will read manifests of installed applications and register AndroidServiceCalleeProxies
+# A ContentProvider for the grounded services will be introduced (a kind of persistent service registry). The ServiceMetadataExtender will fill this ServiceRegistryContentProvider and will be decoupled from the ServiceBus components. The ServiceBus will listen to the ServiceRegistryContentProvider for uAAL services to be registered/unregistered.
+
+Regarding AndroidServiceCallerProxies - consider changing the common universAAL middleware to not register ServiceCallers (the same for ContextPublishers).
+
+==== The service call protocol ====
+
+The middleware will provide a CallService Android service for ServiceCallers to call a universAAL semantic service. The service call protocol will be as follows:
+
+# A ServiceCaller binds to the CallService. 
+# The ServiceCaller sends a ServiceRequest android.os.Message to the CallService, via an android.os.Messenger, with another Messenger to receive response assigned to the replyTo field of the sent android.os.Message.
+# the CallService passes the ServiceRequest to the ServiceBus to find matching AndroidServiceCalleeStub 
+# The matched AndroidServiceCalleeStub is called by the ServiceBus
+# The AndroidServiceCalleeStub binds to the grounded Android service that represents the matching uAAL service. 
+# The AndroidServiceCalleeStub sends ServiceCall android.os.Message to the Android Service it is grounded to, via an android.os.Messenger, with another Messenger to receive response assigned to the replyTo field of the sent android.os.Message.
+# The grounded Android service is executed
+# The grounded Android service sends the response to the AndroidServiceCalleeStub via the Messenger specified in the replyTo field of the ServiceCall
+# The AndroidServiceCalleeStub unbinds from the grounded Android service
+# The AndroidServiceCalleeStub returns the ServiceResponse to the ServiceBus
+# The ServiceBus returns the ServiceResponse to the CallService 
+# The CallService sends the ServiceResponse to the Service Caller via the Messenger specified in the replyTo field of the ServiceRequest
+# The ServiceCaller unbinds from the CallService
+
+'''A question:''' why not to use CallService Activity and to call it by startActivityForResult() instead of CallService Service? 
+
+'''The answer:''' once any Activity is called the UI will be frozen/caught by the called Activity until the Activity returns. The called Activity will become the active Activity on top of the Activities stack. Also this way the called Activity will start/exit per each ServiceRequest. Using CallService service will allow multiple AAL applications to use the same CallService service - the same CallService service will serve multiple ServiceRequests. Only when the last ServiceCaller will unbind from the CallService service, the service will stop.
+
+=== The ContextBus Subscribers ===
+Here as in case with ServiceCalees, the registration of the subscribers should be declaratively, in order to provide lazy registration. Otherwise, some other component would have to start and register the context subscriber - non elegant and non lazy solution. Also here there are two options:
+# Intrusive option - let concrete context subscriber inherit from ContextSubscribers
+# Non-Intrusive option - ground the context subscribers on plain old BroadcastReceivers. The grounded BroadcastReceivers will be agnostic to universAAL ContextSubscribers
+
+In both cases there will a need for AndroidContextSubscriberProxy residing in the Android application of the ContextBus and for ContextMetadataExtender, that will read ContextEvent Subscriptions specified in the meta-data elements of BroadcastReceivers and register AndroidContextSubscriberProxy on behalf of the BroadcastReceivers. The AndroidContextSubscriberProxy will sent broadcast messages explicitly to the BroadcastReceivers (using their class, this way only the explicitly specified BroadcastReceiver will receive the message). An alternative could be to specify a category with some ID of the BroadcastReciever in the manifest and send an intent with such category. This alternative seems to be rather unnatural comparing to simply sending explicit broadcast. Yet another alternative - use the subscription pattern as the action string - so all the BroadcastReceivers that registered with the same subscription pattern will be receive the same Intent.
+
+Here, as in the case of the ServiceBus the question will be how to make the ContextBus components lazy. The options are the same as for the ServiceBus - see [[High_Level_Design#Lazy_ServiceBus_components| here]].
+
+== Development Process Issues ==
+=== Version Control and Project Organization ===
+The following requirements should be beneficial for version control and project organization:
+# No source code duplication of the common universAAL code should exist in the Android repository
+# The .osgi directories should be excluded from the directories used for Android
+# No dependencies on any osgi code should be put in the Android's artifacts
+
+==== The possible solutions (from best to worst) ====
+# Use separate Maven projects for generic and OSGi-specific code. Compose OSGi bundles from two Maven projects - the generic Maven project and the OSGi-specific Maven project. (The recommended way by Maven)
+# Use separate source code folders for generic and OSGi-specific code. Use [http://svnbook.red-bean.com/en/1.6/svn.advanced.externals.html svn:external property] to "inject" the generic source code directory into source code directories of Android 
+# Use [http://maven.apache.org/guides/introduction/introduction-to-profiles.html Maven build profiles] to build the middleware maven artifacts as jars without osgi parts for Android
+# Create two separate jars - a generic one and an OSGi-specific one from middleware Maven projects. Import the generic jars into the Android Maven projects.
+
+==== The recommended solution ====
+The first one from the list above - multiple Maven projects per OSGi bundle and per Android application. The current Maven middleware projects will be separated into generic and OSGi-specific Maven modules.
+
+According to the [http://www.sonatype.com/books/mvnref-book/reference/android-dev-sect-using.html Multi Module Maven Android Projects section from Sonatype] :
+
+<pre>
+The Maven Android Plugin can be used in a multi-module project setup.
+ An example setup would be 3 different modules linked via a parent pom.
+
+Java Library Code
+    This first module could contain any business logic implemented in Java, 
+    or any other JVM based language actually, in a jar package. 
+
+Android Application Code
+    This second module would depend on the first module and consist of all the interface
+    code for the Android platform. It would need to use apk packaging and the 
+    Maven Android Plugin. 
+...
+</pre>
+
+It can be concluded that the same organization would be recommended for OSGi bundles. So, the proposal is to split the middleware projects, for example mw.bus.service into the following projects:
+# '''mw.bus.service.core''' (or mw.bus.service.generic or mw.bus.service.plainjava). This Maven project will produce a plain java jar with all the non-OSGi code
+# '''mw.bus.service''' This Maven project will contain the OSGi specific code, it will depend on the mw.bus.service.core project, and it will be built as an OSGi bundle by maven-bundle-plugin. 
+The maven-bundle-plugin will pull all the classes from the mw.bus.service.core project automatically. Documentation of this ''pull'' behavior appears in the [http://felix.apache.org/site/apache-felix-maven-bundle-plugin-bnd.html Maven bundle plugin documentation]:
+''The <Import-Package> instruction is a list of packages that are required by the bundle's contained packages. The default for this header is "*", resulting in importing all referred packages.''
+
+Additional explanation appears in the [http://www.aqute.biz/Bnd/Bnd documentation of the BND tool], which maven-bundle-plugin is based on:
+
+''Traditionally, JAR files were made with the JDK jar tool, the jar ant task, or the Maven packager. All these tools share the same concept. The developer creates a directory image of the jar by copying files to a directory; this directory is then jarred. This model can be called the push model. Obviously this method works well.''
+
+''bnd works differently, it uses the pull model. Instructions in the bnd file describe the contents of the desired JAR file without writing this structure to disk. The contents from the output can come from the class path or from anywhere in the file system.''
+
+For backward compatibility mw.bus.service project will retain its name, and will not be renamed to mw.bus.service.osgi. From the outside, no change will be felt whatsoever, the final bundle will be identical to the one produced today. No client of the middleware will have to be changed.
+
+It should be stressed that the OSGi bundles, built from the new Maven projects, will not be changed. They will remain the same bundles, they will "pull" all the classes from the core non-OSGi Maven artifacts during the build. So, launch configurations and the clients will remain the same - the runtime artifacts will remain the same. The core non-OSGi jars will be just development time artifacts, they will not participate in the runtime (they will not be referenced from the launch configurations and will not be loaded). The maven-bundle-plugin will include all the necessary classes into the generated bundle automatically, during the build. The only change that has to be done to the POM of the OSGi bundle to enable the "pull" behaviour is to specify a dependency on its generic counterpart.
+
+For Android, middleware Android applications will depend on mw.bus.service.core and will pull all the classes from it automatically into appropriate Android applications.
+'''Important''': ''provided'' scope must be used for the dependencies to prevent transitive pull of all the classes of all the  dependencies. Tip: In maven for m2eclipse-android-integration plugin, target\android-classes folder will contain both the pulled classes and the classes from the project itself, while target\classes folder will contain the classes from the project itself only.            
+
+As described [http://www.sonatype.com/books/mvnref-book/reference/android-dev-sect-using.html here] :
+'''''Regular dependencies to other Java libraries'''''
+
+''The Java byte code files (.class) of library dependencies as denoted in the normal Maven way are transformed to dalvik executable format like any source code of the current project and included in the Android package. All other files are included as contained in the source library.
+
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/MavenArtifacts.png|thumb|none|700px|Proposed Maven Artifacts diagram - MW 1.X only]]
+
+===== Example projects =====
+mw.bus.service separated: [http://forge.universaal.org/gf/project/middleware/scmsvn/?action=browse&path=%2Fsandboxes%2Fvadime%2Fosgi_separated%2Fbus.service%2F mw.bus.service] and [http://forge.universaal.org/gf/project/middleware/scmsvn/?action=browse&path=%2Fsandboxes%2Fvadime%2Fosgi_separated%2Fbus.service.core%2F mw.bus.service.core].
+
+=== Maven ===
+Maven plug-in for Android will be used. See documentation on the following sites:
+*[http://www.sonatype.com/books/mvnref-book/reference/android-dev.html A chapter in the Sonatype (the Maven company) book]
+*[http://code.google.com/p/maven-android-plugin/wiki/Documentation Google documentation]
+*[http://maven-android-plugin-m2site.googlecode.com/svn/plugin-info.html Google plugin info]
+
+=== Development Plan ===
+# '''Prerequisite:''' Separate the middleware into Java-generic and OSGi-specific parts. '''DONE'''
+## Separate the Maven projects into core and osgi projects
+# '''In parallel to other steps''': Develop acl.upnp.core and acl.upnp.android packages
+# '''In parallel to other steps''': Implement uAAL/PJ
+## Run uAAL/PJ without any remote peers and without any buses - only Communication Modules.
+## Run uAAL/PJ all the buses.
+## Run the Lighting Example with UI handler in one thread inside the plain Java application.
+## Implement LightingExampleClient/PJ and LightingExampleServer/PJ, each of the two embedding uAAL/PJ.
+## Run uAAL/PJ with acl.upnp.core and let LightingExampleClient/PJ and LightingExampleServer/PJ to communicate with LightingExampleClient/OSGi and LightingExampleServer/OSGi
+# Implement uAAL/Android
+## Run a uAAL/PJ inside one Android application, together acl.upnp.android. This step will verify that all the core code can compile and run on Android
+## Implement ContentProvider
+## Implement AbstractBus to run as a separate service component
+## Implement service calling part of the service bus.Write the Android ServiceCaller/Android ServiceCallerStub and add a RegisterServiceCaller Android service to the ServiceBus.  
+### Port LightingClientExample to Android application to invoke the LightingServer from another application. 
+## Implement context publishing part of the ContextBus. Write the Android ContextPublisher/ContextPublisherStub and and add a RegisterContextPublisher Android service to the ContextBus service component. 
+### Write a Context Publisher application to send events to the LightingExample in another application.
+## Implement Android MetadataExtender 
+### let MetadataExtender register android.ServiceCalleeStub for plain Android services - implement ServiceCalee part of the ServiceBus.
+### let MetadataExtender register android.ContextSubscriberStub for Android BroadCast receivers - implement ContextSubscriber part of the ContextBus.
+
+== Changes in design due to implementation limitations ==
+
+The overall high level design described in previous sections was the initial approach to developing the universAAL Middleware Application. However, due to time and resources constraints, in addition to the migration to a new structure of the middleware in version 2.0 (the above design was created for 1.0), it was not feasible to attempt all the design goals. The following subsections highlight the changes introduced in the implementation of the new version compared to the optimal desired design described above.
+
+For more details on specific implementation decisions, refer to the next [http://forge.universaal.org/wiki/Low_Level_Design_2 page].
+
+=== P2P Connectors and Communication Modules ===
+Instead of having a lower level for UPnP connections using a third party library, now the lower level uses JGroups and JSLP, which require proper configuration, multicast permission, and an engaged and connected network interface. This new lower level is prepared to be "turned off" when no network is available while the rest of the uAAL MW stack keeps working.
+
+=== Peer Representation ===
+Peers of the AAL Space the middleware app belongs to are not represented within the app in any Android-specific manner. They are handled by the middleware business logic as usual, connected through the connector modules.
+
+=== Lazy Communication Modules implementation options ===
+Middleware 1.0 had an intermediate level (Sodapop) where all the MW core logic is performed, but the new MW 2.0 has several modules. All of them are now loaded in the new intermediate level of the Android middleware application. Also, instead of having a top level where the specific buses (service/context) get started/stopped on demand depending on the current requests, the buses are launched at the same time with the intermediate level. As a consequence of this, and in order to speed up the response time and simplify implementation, instead of persisting in a database the status of the AAL Space, it is volatile (in memory), because: 1) the intermediate level must always be maintained in memory and 2) AAL Space topography may change dynamically. This means the new native android is less "lazy" but the new MW 2.0 structure didn't allow for a better migration with a reasonable effort. To better understand the nature of the new middleware 2.0 structure the following picture shows it:
+
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/MWAndroid.jpg|400px|MW structure in Native Android]]
+
+=== Communication of AAL applications with the middleware ===
+Instead of using an Android Messenger, which build require binding and handling a certain coreography of messages, the way the apps will communicate with the middleware app is now based solely on intents, android services, and broadcast receivers.
+
+== Notes ==
+<references />
+
+== Chapters ==
+*[[Home|1 - Introduction to the UniversAAL on Android]]
+*[[Refactoring_current_middleware|2 - Refactoring middleware sub-task before porting it to Android]]
+*[[High_Level_Design|3 - High Level Design]] 
+*[[Low_Level_Design_2|4 - Low Level Design]] 
+*[[Android_Installation_Instructions_and_General_Info|5 - Android Installation instructions and general info]] 
+*[[UAAL_Android_Middleware_Developer_Guide|6 - universAAL/Android middleware developer guide]]
+*[[UAAL_Android_Application_Developer_Guide|7 - universAAL/Android application developer guide]]
+*[[LightSample_2|8 - Tutorial: universAAL/Android Lighting Example]]
+<!--*[[MW2.0|9 - Tutorial: universAAL/Android with MW 2.0]]-->

@@ -1,0 +1,128 @@
+<span style="font-size: small"> [[High_Level_Design |<< prev]] </span> <span style="font-size: medium"> | [[Home|1]] [[Refactoring_current_middleware|2]] [[High_Level_Design|3]] [[Low_Level_Design_2|4]]  [[Android_Installation_Instructions_and_General_Info|5]] [[UAAL_Android_Middleware_Developer_Guide|6]] [[UAAL_Android_Application_Developer_Guide|7]] [[LightSample_2|8]] <!--[[MW2.0|9]]--> | </span> <span style="font-size: small"> [[Android_Installation_Instructions_and_General_Info |next >>]] </span> <p align="right">[http://forge.universaal.org/mediawiki/index.php?title=Home&action=pdfbook Download universAAL on Android wiki pages as a PDF book]</p> 
+
+
+<font size="6">Low Level Design</font>
+
+== Introduction ==
+
+This page describes the components that build up the Native Android universAAL Middleware Application, as well as the interactions among them. It is intended to give some insight into how the middleware works in Android and some of its particularities, but it does not go in depth to every single implementation detail. This can only be observed from the code itself and the javadoc and comments within it.
+
+== Structure of the universAAL Application ==
+
+The following diagram depicts the components of the application, which are actually classes themselves. In order to highlight some Android characteristics, an UML class diagram was not used, but it certainly resembles one: Each block represents a class, which are grouped into packages, and this is how the actual code is organized in the application. The lists contained by Services represent the Android Intent Actions they respond to, and the list in the Receiver classes represent the system events they receive. Further details will be given in each specific subsection.
+
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_low_level_main_components_2.png | 694px]] <br>
+
+There are other classes and packages in the application that are not shown in the diagram due to their auxiliary nature. These are the utility classes and communication mock ups, which are explained in the "Other classes" section. Other items that usually compose an Android application, like the manifest, resource files and such are not explained in this page, since they are not really "components" of the Native Android universAAL Middleware per se.
+
+== Activities ==
+An Activity is the main interface between user and application. There is a single activity in the middleware application that lets the user start or stop the middleware. In the future this activity will display content from other applications sent through the UI bus. Currently, it just allows to open up the menu (pressing the hardware menu key or the on-screen menu button) and selecting one of two options: start or stop the middleware.
+
+If the option to start the middleware is selected, the activity will send an empty intent to start the middleware service. Selecting to stop the middleware will stop the middleware service, triggering the shutdown process.
+
+== Receivers ==
+Android Broadcast Receivers are called when a certain action is issued. In the middleware application the receivers in this package are used to react to certain system actions. Then they relay this action embedded in an intent to a certain service, since services themselves cannot receive these actions in the same manner. There are three receiver classes in this package:
+
+'''BootReceiver:''' Receives BOOT_COMPLETED actions, that are issued by the system when it boots up. Then this receiver sends an intent to start the middleware service (just like what happens when a user selects to start middleware from the activity). This is how the middleware service will start every time the device is booted.
+
+'''PackageReceiver:''' Receives PACKAGE_ADDED, PACKAGE_REMOVED and PACKAGE_REPLACED system actions, which are sent by the system whenever an application is installed or uninstalled. When this happens, the receiver will relay the action to the scan service, which can then scan the application looking for universAAL metadata and register (if installed) or unregister (if uninstalled) it in the middleware (see Scan Service section for details).
+
+'''WifiReceiver:''' Receives CONNECTIVITY_CHANGE system actions, which notify whenever there is a change in the data connection of the Android device. This is triggered in several situations: connection established or lost to a WiFi network, connection established or lost to mobile data network. The receiver does not discriminate these, it just relays the action to the middleware service, which will then decide what to do.
+
+== Services ==
+
+=== Middleware Service ===
+The middleware service is the core class (MiddlewareService) and component of the middleware application. It is an Android service that will be kept constantly running and starts and holds in memory all components of the universAAL middleware. This service ''is'' the middleware. As an Android service, it can receive intents with different actions (or without any action). Any intent will create and start the service if it was not running before. If the intent contains an action, the service will handle it and perform different reactions. This is what happens whenever the service is created and started:
+
+#The service is started in foreground mode. In this mode Android tries to keep the service constantly running.
+#A permanent notification is displayed in the notification bar, indicating the service is running (currently this notification is disabled)
+#The universAAL middleware is started.
+#An intent with action ONT_REG_ALL is sent to the ontology service, which will load up all ontologies (see its section for details).
+#If the device is connected to a Wifi Network, it will start the jSLP and jGroups connectors in order to discover other universAAL instances. If there is no such connection, a mock up empty version of jSLP and jGroups connectors is started that do nothing, and instead the AAL Space Gateway is started, which will connect the device to the Gateway at home, remotely.
+#An intent with action PCK_REG_ALL is sent to the scan service, which will start all proxies of unviersAALized apps (see its section for details).
+
+When the service is stopped for whatever reason (mainly because the user stopped it from the activity, or because it is killed by Android due to lack of memory) an inverse process is followed:
+
+#An intent with action PCK_UNREG_ALL is sent to the scan service. This will unregister all proxies of unversAALized apps.
+#The Gateway is stopped.
+#The middleware is stopped.
+#The jSLP and jGroups connectors are stopped.
+
+If an intent is sent with an action tot he middleware service, this is what it does depending on such action:
+
+*No Action: This is used to simply start the middleware service, which will trigger the above mechanism if the service wasn't started already. If it was, then nothing happens.
+*BOOT_COMPLETED: Reacts in the same way as not sending any action. This is sent by the BootReceiver.
+*CONNECTIVITY_ACTION: This is sent by the WifiReceiver. It reacts differently depending on what is the new connection status. If this is first WiFi network the middleware is connected to, it will stop the Gateway (if started) and start the real jGroups and jSLP connectors, so it can connect to other universAAL instances. However if the middleware has connected to universAAL in a different WiFi before, it means this new WiFi is not the home one, and the connectors will be stopped (and the fake ones started) and the Gateway started. If the connection is made with that home WiFi again, the Gateway is stopped and the real connectors started <ref>Clearing app data from application settings will make the middleware "forget" the home WiFi</ref>.
+*PCK_REG: This is sent by the ScanService. It contains information that the scan service has collected from an app universAAL metadata. This information is sent to the AndroidRegistry to create the pertinent proxy. See these classes sections for details.
+*PCK_UNREG: The same as PCK_REG but for unregistering the proxy (such as when an app is uninstalled).
+
+Just to finish, there is some process mentioned in this section that is worth explaining in more detail: Starting the middleware. THe universAAL middleware is composed of several modules (see previous [http://forge.universaal.org/wiki/High_Level_Design page] for more details). These modules are kept as local variables in the MiddlewareService, so they are maintained in memory as long as the service is running. This simplifies the development and management of the lifecycle even if it is against the objective of "lazyness". In any case, getting the middleware started again if the service gets destroyed is pretty fast. This is the list of modules and the order in which they are started: Communication Module, AALSpace Module, Control Broker, AALSpace Manager, Deploy Manager (not currently used), Data Representation, Data Serialization, Bus Model, Service Bus, Context Bus, UI Bus, UI Handler (not currently used).
+
+=== Scan Service ===
+The scan service class (ScanService) represents a specific purpose service in Android. It is not currently running, it is just run on demand to execute a task and then it stops. The purpose of the service is to scan universAAL metadata from installed applications, then process that data and send it to the middleware service in order to register (or unregister) the appropriate proxies represented by that metadata. When an intent is sent to start this service, it performs different operations depending on the action included in the intent:
+
+*PCK_REG_ALL: Sent by the MiddlewareService. It instructs the scan service to perform a complete search for installed applications in the Android device. For each application found, its Android manifest is scanned. If the universAAL metadata tag is found (something like <code><meta-data android:name="org.universAAL.android.metadata" android:resource="@raw/uaal"/></code>) then the file it references is analysed (in the example: <code>raw/uaal.xml</code>). The format of the file will be discussed in the tutorial. Suffice to say that it contains serialized information that represents "groundings" (see the "Other" section). These groundings are sent to the middleware service by adding them to an intent with action PCK_REG, in order to register the proxies that result from those groundings.
+*PCK_UNREG_ALL: Sent by the MiddlewareService. It does the same as the above, but instead of sending the groundings to the middleware service to register them, they are sent to unregister, with the PCK_UNREG action.
+*PACKAGE_ADDED: Sent by PackageReceiver. It triggers the same process as in PCK_REG_ALL, but only for a single application, which identity is embedded in the action.
+*PACKAGE_REMOVED: Same as above but for unregistering.
+*PACKAGE_CHANGED: Like PACKAGE_REMOVED followed by PACKAGE_ADDED.
+
+=== Ontology Service ===
+The ontology service class (OntologyService) represents a specific purpose service in Android. It is not currently running, it is just run on demand to execute a task and then it stops. Its purpose is to scan ontologies that should be loaded when the middleware starts. It solely responds to an intent with action ONT_REG_ALL, sent by the middleware service. When received it loads ontologies from 4 different sources:
+
+*Embedded in the Native Android Middleware Application. This is a predefined set of ontologies which JAR files are included as libraries in the middleware application. They are loaded by invoking the static class OntologyManagement (which is already initialized by the middleware service by the time this happens).
+*From the ontology folder (/data/felix/ontologies/) following the list of activators (/data/felix/ontologies/activators.cfg), which is a comma separated list of the names of the activator class of each ontology JAR file, with or without org.universAAL.ontology pckg prefix. The JAR files in the ontology folder must have been "dexed" previously. They are loaded by executing the "start" method of the activators.
+*From the ontology folder (/data/felix/ontologies/) following the list of ontology classes (/data/felix/ontologies/ontologies.cfg), which is a comma separated list of the names of the ontology class(es) in each ontology JAR file, with the fully qualified package name. The JAR files in the ontology folder must have been "dexed" previously. They are loaded by invoking the static class OntologyManagement.
+*Automatically from the ontology folder (/data/felix/ontologies/), by scanning each JAR file looking for its Activator, which should be  "org.universAAL.ontology.Activator" and extend ModuleActivator. They are loaded by executing the "start" method of the activators.
+
+Currently there are no more operations for the ontology service. Loading or unloading ontologies upon installation or uninstallation of apps is not yet supported, so any change on the list of ontologies to load requires restarting the middleware. Unloading of all ontologies is not needed since ontology management is shut down when the middleware service is stopped.
+
+== Container classes ==
+As commented in previous pages, the middleware was separated into universAAL-specific code and container-specific code (the OSGi part). In Android there must be a counterpart of the OSGi container-specific code. This is represented by the classes in this package. These three classes are static singletons. The are kept in memory as long as the application is loaded, which in practice is as long as the middleware service is running.
+
+'''AndroidContainer:''' It represents the "environment" of Android as it can be interacted with by the modules of the middleware. Its main purpose is to allow middleware components (e.g. the Communication Module, to name one) to access the instances of the other modules. The container itself only holds weak references to the instances, which are actually kept by the MiddlewareService class. This way all instances are kept in one single place in memory and avoid memory leaks, being removed when they must be removed.
+
+'''AndroidContext:''' This is used for 3 purposes: Accessing module-specific information, logging messages, and accessing the Container instance. In OSGi, there is a context for each module (bundle), providing bundle-specific information form this context. In Android however the modules are managed directly from the middleware service, there are no bundles, so all this module-specific information is useless. Only the logging mechanisms are used, and the access to the Container is simply returning the AndroidContainer singleton.
+
+'''AndroidRergistry:''' This class holds in memory the different universAAL proxies for the universAALized apps. Refer to the proxies section for details, but here it is enough to know that there is a list for each different proxy to be registered: service callees and callers and context publishers and subscribers<ref>There are no UI proxies because they are a special case: only a UI handler is managed and nothing else in the UI bus in Android</ref>. Basically, when a grounding is received by the middleware service to be registered, it calls the AndroidRegistry, which will create the appropriate proxy for the grounding, and add it to the list. The inverse process is followed for the unregistering.
+
+== Proxy classes ==
+Proxy classes are regular classes that act as a bridge between Android and universAAL. More specifically, between Android services and receivers, and universAAL "wrappers" (Service Callees, Service Callers, Context Susbscriber and Context Publishers). There is a proxy class for each wrapper. All proxies are created by AndroidRegistry when instructed by the middleware service, with a grounding represented by a GroundingParcel (see "Other" section). 
+
+'''ContextPublisherProxy:''' The grounding in this case contains an action and a category, and a serialized context event. An Android broadcast receiver is created that listens to the action+category. A universAAL context publisher is created that publishes events of the type of the serialized event. When an intent is received in the receiver (sent by the universAALized app), the serialized event is sent to the context bus. There are mapping features in the grounding that map values of the received intent to variables in the sent event. This is explained in detail in the tutorial.
+
+'''ContextSubscriberProxy:''' The grounding contains an action and a category, and a serialized context event pattern. A universAAL context subscriber is created that subscribes to events that match the pattern. When an event is received, an intent is sent with the action+category (which should be received by the universAALized app). There are mapping features in the grounding that map values of the received event to variables in the sent intent.
+
+'''ServiceCalleeProxy:''' Grounding contains action and category, a serialized service profile, and optionally reply action and reply category. A universAAL service callee is created that provides the serialized service profile. When a service request is received there, an intent is sent with action+category (which should be received by the universAALized app). If reply action and category were set in the grounding it is because the service is supposed to return something. In that case, a broadcast receiver is created that listens to reply action+reply category (the universAAlized app will send that in response). When the response is received in that temporary broadcast receiver, the universAAL service response is built and returned to the service bus. There are mapping options in the grounding that map service inputs and outputs to intent values, and response intent values to service response outputs.
+
+'''ServiceCallerProxy''' Grounding contains action and category, a serialized service request, and optionally reply action and reply category. A broadcast receiver is created that listens to action+category. When an intent is received there (sent by universAALized app), the serialized service request is sent to the service bus. If reply action and category are set, once a response is received from the service bus, an intent is sent to those reply action+reply category (which should be received by the universAALized app). There are mapping features in the grounding that map values of the first intent to input and output of the service request, and also from service response outputs to reply intent values.
+
+== Other classes ==
+There are other few classes in the application that are used as auxiliary classes or utility methods. They are found in the packages "utils" and "wrappers".
+
+'''GroundingParcel:''' It is used to encapsulate the grounding written in a universAAL metadata file, so it can be sent from the scan service to the middleware service.
+
+'''VariableSubstitution:''' Helper class that is used for the mapping of the different elements of grounding. See the "Proxies" section above for details on what it is used for, and the tutorial for how to use it.
+
+'''IntentConstants:''' Helper class containing constant values used primarily for intents.
+
+'''CommunicationConnectorWrapper and DiscoveryConnectorWrapper:''' The middleware, as is, relies heavily on the bottom components because they provide the basic communication (discovery and peering). However connectivity in Android is not guaranteed. It would have been hard to modify the middleware to account for these situations, so instead an alternative discovery and peering modules were made for the situations in which connectivity is lost. These classes are basically the same as those in jSLP and jGroups modules, but they contain empty methods. As explained before, when connectivity is lost, the communication modules are exchanged for these. For the middleware everything keeps working as usual, but as if there were no other instances.
+
+== Example Flow Diagrams ==
+The following diagrams shows the basic startup process fro the middleware application, from system boot to registration of the proxies. Notice that the amount of groundings found in metadata and number and types of registered proxies varies depending on the installed universAALized apps.
+
+[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_low_level_flow_1.png | 901px]] <br>
+
+== Notes ==
+<references />
+
+== Chapters ==
+*[[Home|1 - Introduction to the UniversAAL on Android]]
+*[[Refactoring_current_middleware|2 - Refactoring middleware sub-task before porting it to Android]]
+*[[High_Level_Design|3 - High Level Design]] 
+*[[Low_Level_Design_2|4 - Low Level Design]] 
+*[[Android_Installation_Instructions_and_General_Info|5 - Android Installation instructions and general info]] 
+*[[UAAL_Android_Middleware_Developer_Guide|6 - universAAL/Android middleware developer guide]]
+*[[UAAL_Android_Application_Developer_Guide|7 - universAAL/Android application developer guide]]
+*[[LightSample_2|8 - Tutorial: universAAL/Android Lighting Example]]
+<!--*[[MW2.0|9 - Tutorial: universAAL/Android with MW 2.0]]-->

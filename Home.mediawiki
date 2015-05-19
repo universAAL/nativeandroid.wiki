@@ -1,0 +1,120 @@
+<span style="font-size: small"> [[LightSample |<< prev]] </span> <span style="font-size: medium"> | [[Home|1]] [[Refactoring_current_middleware|2]] [[High_Level_Design|3]] [[Low_Level_Design_2|4]]  [[Android_Installation_Instructions_and_General_Info|5]] [[UAAL_Android_Middleware_Developer_Guide|6]] [[UAAL_Android_Application_Developer_Guide|7]] [[LightSample_2|8]] <!--[[MW2.0|9]]--> | </span> <span style="font-size: small"> [[Refactoring_current_middleware |next >>]] </span> <p align="right">[http://forge.universaal.org/mediawiki/index.php?title=Home&action=pdfbook Download universAAL on Android wiki pages as a PDF book]</p> 
+
+<font size="6">Introduction to Porting universAAL to Android Task </font>
+
+
+
+__TOC__
+
+
+==ID Card==
+{| class="uaal_project_id_card" border="1" style="cellspacing=0; bordercolor=gray; align=left; valign=top;"
+! align="left" bgcolor="#DDDDDD" colspan="2" | Porting universAAL to Android task
+|-
+| class="uaal_project_id_card_highlight" bgcolor="#EEEEEE" | Forge Project Home
+| http://forge.universaal.org/gf/project/nativeandroid/
+|-
+| class="uaal_project_id_card_highlight" bgcolor="#EEEEEE" | SVN Root Repository
+| http://forge.universaal.org/svn/nativeandroid
+|-
+| class="uaal_project_id_card_highlight" bgcolor="#EEEEEE" | Wiki Home
+| http://depot.universaal.org/wiki/Home
+|-
+| class="uaal_project_id_card_highlight" bgcolor="#EEEEEE" | Tracker Home
+| http://forge.universaal.org/gf/project/nativeandroid/tracker/
+|-
+| class="uaal_project_id_card_highlight" bgcolor="#EEEEEE" | Forums
+| http://forge.universaal.org/gf/project/nativeandroid/forum/
+|}
+
+== Introduction to the universAAL on Android task ==
+The goal of the ''universAAL on Android'' task is to port the existing universAAL middleware which is built to run on top of OSGi, to Android. Please do not confuse this task with [http://depot.universaal.org/wiki/android:Home porting universAAL on top of OSGi on top of Android].
+To see what are the differences between these two projects - please read  [[Home#Comparison_with_universAAL_for_OSGi_on_Android_task|here]].
+
+=== What is Android ===
+Android is an open source software stack for mobile devices and embedded systems, developed and promoted by Google. Software stack includes a Linux kernel, a special kind of a Java Virtual Machine (Dalvik), application container/middleware and example applications.
+
+According to [http://www.canalys.com/pr/2011/r2011013.html], in 4Q 2010 Android became the best selling Smartphone platform.
+
+Though originally designed for smartphones, Android today runs on other devices such as tablets, netbooks, and Smart TVs. Android can be seen as a competitor to OSGi in the area of embedded systems. It is yet to be seen which platform will win to become more widespread platform for smart devices at home.
+
+=== Why this task is beneficial to universAAL ===
+Once universAAL runs on Android, it will cover the two probably most popular and most advanced client-side middleware platforms. It is probable that many smart devices in the future will run either OSGi or Android. Today Android is the best-selling smartphone platform, so this task will expand universAAL to the most popular smartphone platform in the world.
+
+Additional benefits from the task:
+* General reexamination and refactoring of universAAL middleware
+* Separating universAAL middleware into Java-generic and OSGi-specific parts - better code organization and possibility of porting to other Java platforms
+* Producing Plain Java version of the universAAL middleware. This middleware will be independent of OSGi and Android and will be able to run in any standard Java environment.
+* Examining extension of the universAAL semantic services grounding to artifacts other than Java objects
+* Examining the process of porting universAAL middleware to another platform. The conclusions from this task can be used for future tasks of porting universAAL middleware to other platforms.
+
+=== Short Technical Introduction to the Android platform, comparing with OSGi ===
+
+Android is a component based service-oriented platform, similar to OSGi. However, there is a number of principal differences: 
+
+# The main difference from OSGi is that in Android '''every application runs in its own process''', while in OSGi all the applications run in the same process, That means that in OSGi the components can provide services one to another using plain Java interfaces/objects, while in Android components provide services one to another by '''sending messages''' (Intents or instances os.android.Message class using os.android.Messenger) or using '''Inter-Process-Communication'''. This separation of applications in different processes provides more secure model. For example if one application crashes, only its process is shut down without effecting the processes of other applications. The application per process model enables per-application resource management - see the next difference.
+# The second difference is in the '''lifecycle''' - the Android system can shut-down or pause components when the resources such as battery or memory become low. The components can be shut down/paused anytime, and can be restarted/resumed later - they have to explicitly handle this as part of their lifecycle. In contrast to OSGi, it is expected that the components would  start/stop many times during the run of the application, The components in Android are activated on demand, and can be deactivated, and reactivated on demand again - a better '''"laziness"'''<ref>For those who are not familiar with the "lazyiness" concept - in Software Engineering lazyness is actually a good quality, meaning that the resources are not allocated until actually needed. For example, code parts are loaded only when actually needed, on demand; memory is allocated only when actually needed etc. - reducing waste of resources which will never be needed and providing faster startup time, by deferring resource allocation to a later stage, when they will be actually needed.
+</ref> than in OSGi, which causes more effective resource utilization. The system shut downs components based on their priorities - for example, a component which has a GUI the user is currently interacting with, will have less chances to be shut down. Handling the shut down/restart lifecycle events requires the components to persist their state.
+# The third feature of Android is '''declarative specification''' of the components - in XML. Most of the components can be registered with the system both programmatically and declaratively, while declarative way is the preferred one. The components can register their provided services declaratively similarly to OSGi Declarative Services specification. As opposed to OSGi, where the declared services of the components can be registered only when their bundle is active, in Android the application does not have to be active in order for its declared service to be called - here Android is more lazy than OSGi. Another interesting feature of Android is the ability to register to events (Broadcasts) declaratively. The Broadcast Receivers (the counterpart of EventHandlers in OSGi) can declaratively register themselves to specific events. Once a matching event is broadcasted, the Broadcast Receivers are loaded and activated by the system. After handling the events, the Broadcast receivers are deactivated. This way Broadcast receivers can be unloaded most of the time for rare events - here again the laziness of Android is superior to that of OSGi.
+
+A nice article comparing OSGi and Android is here - [http://www.adon-line.de/kunden/prosystBlog/?p=18] 
+
+There are four kinds of Android components:
+# Activity - a component with a GUI. This component's lifecycle is driven by the user interaction with the GUI. For example, when the UI becomes hidden from the screen, the activity is paused.
+# Service - a component without a GUI. The Service components serve two purposes:
+## to provide functionality as a long running component (like a service in Windows), for example, playing audio. This type of service is active once started explicitly and runs until it is stopped explicitly (or shut down by the system).
+## to provide service to other components (like a service in OSGi). This type of service is active once it is bound by some component and it is active until no component is bound to it.
+#:A service can belong to both types
+# BroadcastReceivers - lazy Event Handlers, registered declaratively (can be also registered programmatically - in such a case they will not be loaded and called once the application is deactivated). They are deactivated after handling events.
+# Content Providers - components that provide access to shared data to all the applications. These components provide a URI-based query access to shared data. The content providers provide virtual table views on the data, similar to the relational model. In Android each table and each row in the table, provided by content providers, can be accessed by a URI. The data can be queried by statements similar to SQL SELECT - the projections, selection criteria and order of the results can be specified. The queries return Cursors, similar to JDBC Cursors. The cursors can be managed by the middleware, handling deactivation/reactivation of the components that use the cursors. Accessing shared data by URIs creates a kind of a mini World Wide Web inside the platform, decoupling the content consumers from the content providers.
+
+For more technical info about Android see [http://developer.android.com/guide/index.html Android Developer Guide]
+
+=== Comparison with universAAL for OSGi on Android task ===
+The goal of [http://depot.universaal.org/wiki/android:Home universAAL for OSGi on Android] task is to port the current version of middleware that runs over OSGi to run on an OSGi instance embedded in an Android application. Since OSGi runs in one process on top of JVM, it can run inside any Java application, including an Android application. OSGi is a container/application server inside one application, which in turn can run in some other container, like Tomcat, J2EE Application Server or Android. This way some container can contain Java applications, which in turn can contain OSGi containers, which can contain OSGi applications inside. So in the end in our case we have Android, which runs a Java Application, which runs OSGi, which runs bundles, which can be uAAL Middleware and AAL Applications.
+
+So this is the idea of universAAL for OSGi on Android: OSGi + universAAL middleware + all the AAL applications together run inside one Android application. For the Android middleware it is transparent, all it sees is a regular Android application - all the action happens in the Java code inside the application. The universAAL middleware and the AAL applications, running inside the Android application, have to some extent be aware of the platform services provided by the Android middleware, for example to produce GUI or to subscribe to broadcasted Android events or to consume Android services provided by other, non-universAAL Android applications.
+
+The universAAL for OSGi on Android task provided an interesting exercise in porting universAAL for OSGi (together with OSGi itself) to some other platform. In addition, it produced the Android IO Handler, which can be reused in this task. Moreover, the libraries/licenses issues discovered by the universAAL for OSGi on Android task will be taken into account for this task.
+
+For brevity, let's call an AAL application, written for universAAL for OSGi on Android - an ''Android uAAL/OSGi application''.
+
+The disadvantages of running universAAL for OSGi on Android:
+
+# the startup time of every Android uAAL/OSGi application will be slow since before the application code will run, the OSGi and the universAAL middleware will have to start first. The problem is exacerbated by the fact that in Android the applications are intended to be activated and deactivated many times during their lifetime in order to save battery/memory. Each time the Android uAAL/OSGi application will be deactivated and activated again, the whole process of restarting OSGi, the universAAL middleware and all the AAL applications, will happen again. Such behavior is definitely at odds with the light-weight and lazy approach of Android.
+# The activation/deactivation of the applications will be done on a course-grained level. In Android, when the resources - battery/memory become low, applications can be deactivated one by one, freeing resources. In case of universAAL for OSGi on Android, all of the AAL applications running inside of one Android application will be deactivated together. It could cause redundant deactivation in a situation when deactivating only one or two applications could be enough.
+# On the one hand, the programmers who would develop Android uAAL/OSGi applications could be oblivious to the Android environment - they would be able to program their applications in pure OSGi + universAAL. On the other hand, if they would need to use Android features in addition to the universAAL features, but would not need the OSGi features - they are still stuck with OSGi. In such a case, the programmers will have to work in three different models (OSGi, universAAL and Android) when they need only two. They will have to understand artifacts of the three different models, for example OSGi services, universAAL services and Android services. They will have to understand and consider both OSGi lifecycle and Android lifecycle; OSGi event handlers, universAAL context bus subscribers and Android broadcast receivers, etc.
+# Since OSGi is less "lazy" than Android, nice Android laziness features are missing - see [[Home#Design_goals|design goals]] .
+# The installation and application management will be "out-of-band" - the user will have to use the uCC tool. The user will not be able to download an Android uAAL/OSGi application from the Android market and install it in the regular way. The user will not see the Android uAAL/OSGi application in the menu of regular Android applications, and will not be able to manage it as a regular Android application.
+
+For brevity, let's call an AAL application ,written for universAAL on Android - an ''Android uAAL application'', as opposed to Android uAAL/OSGi application.
+
+Running universAAL on Android will solve the above mentioned disadvantages in the following way:
+
+# Since the Android uAAL applications will not contain any OSGi or universAAL buses code - they will be lean and lazy as regular Android applications, they will be able to start quickly and be deactivated and reactivated quickly as well.
+# The activation/deactivation will be done on a per-application mode, in contrast to activating/deactivating all the AAL applications together.
+# The developers of the Android uAAL applications will have to work only with two models - Android and universAAL, without a need to know OSGi. This way separation of skills can be achieved. While developing a multi-part universAAL application, which will include both universAAL/OSGi and universAAL/Android parts, a company can assign developers with OSGi skills to the universAAL/OSGi parts and developers with Android skills to the universAAL/Android parts. The company will not need to teach the OSGi developers Android and the Android developers OSGi.
+# The Android uAAL applications will be more lazy than their Android uAAL/OSGi counterparts - see [[Home#Design_goals|design goals]] .
+# The Androud uAAL applications will be regular Android applications - they users will be able to install them in the regular Android way, even from the Android Market, they will be able to manage them in the regular Android way - applications menu, application icon, etc.
+
+=== Design goals ===
+# '''Shared code''' with universAAL/OSGi (the main middleware version). The current universAAL middleware code will be split into 1) Generic Java and 2) OSGi-specific parts. The Generic Java part, which is by far the largest part of the middleware, will be shared between universAAL/OSGi and universAAL/Android projects. This way, most of the middleware will be maintained and tested only once, for both projects. Any improvements done to the Generic Java part, will immediately be available and produce benefit for both universAAL/OSGi and universAAL/Android projects. However some "branching" of the original core MW may be required, even if only temporarily. This has been the case while porting to MW 2.0.
+# '''Lean''' Android uAAL applications. The universAAL middleware should run in a separate Android application, and not replicated in every Android uAAL application. Only one AAL node should represent a single Android device. Creating a virtual AAL node per application is not acceptable.
+# '''Lazy''' Android uAAL applications. The Android uAAL applications should be lazy as their non-uAAL Android counterparts - the Android uAAL application should not be active in order to provide a universAAL semantic service. Only when a matching ServiceRequest arrives to the ServiceBus, the matching universAAL service must be loaded by Android. The same goes for ContextSubscribers - they should be loaded on demand, only when their subscribed ContextEvent arrives. In the 2.0 version of MW this may hold true for the applications, but the MW App itself does not remain as lazy. The particularities of MW 2.0 prevented from doing so with a reasonable amount of effort.
+# '''Deep integration''' with Android. In order to achieve the previous goal and to be more aligned with the Android application model, the universAAL semantic services will be represented by regular Android services and the ContextSubscribers will be represented by Android Broadcast receivers. This way universAAL semantic services will be ''grounded'' to Android services, ''grounded'' in the sense of [http://www.w3.org/Submission/OWL-S/#6 OWL-S grounding]. The Android uAAL applications should be installed and managed as regular Android applications: they users will be able to install them in the regular Android way, even from the Android Market, they will be able to manage them in the regular Android way - applications menu, application icon, etc. This conflicts with the deployment module of uAAL and the uStore in MW 2.0, which are not currently available in the 2.0 port of the Native Android MW. 
+# '''Non-Intrusive universAAL''' on Android. It will be possible to write an Android uAAL application as a regular Android application (Plain Old Android Application - POAA<ref> imitating [http://en.wikipedia.org/wiki/Plain_Old_Java_Object POJO]</ref>) and to "universAALize" it later. For example, the developer will be able to write regular Android services which can be consumed by regular Android applications. Once the developer decides to connect his Android application to the universAAL ecosystem, he will be able to "universAALize" his application, by providing a semantic mark-up to his Android services. After the regular Android services are semantically marked up, they will be able to be called by the AAL applications in the AAL space via the ServiceBus, in addition to being called by regular Android application. The marked up Android services themselves will be oblivious to universAAL and to the semantic mark-up - their implementation will not be changed, only the mark-up will be added. This "non-intrusion" however is partial: Calling uAAL Services and sending context events require writing code, even if that code is uAAL-free. Also, if it is possible, in the future a library will be provided to use the Native Android in an intrusive manner (with uAAL code) on top of the current one. It would be helpful for developers already familiarized with uAAL.
+# '''Inter-operation''' between universAAL/OSGi and universAAL/Android nodes. The peers in the AAL Space running the versions of universAAL/OSGi and universAAL/Android should be able to invoke services one of another, to send context events one to another, etc. This goal is trivial and following from the philosophy of universAAL, it is mentioned here just as reminder.
+
+== Notes ==
+<references />
+
+== Chapters ==
+*[[Home|1 - Introduction to the UniversAAL on Android]]
+*[[Refactoring_current_middleware|2 - Refactoring middleware sub-task before porting it to Android]]
+*[[High_Level_Design|3 - High Level Design]] 
+*[[Low_Level_Design_2|4 - Low Level Design]] 
+*[[Android_Installation_Instructions_and_General_Info|5 - Android Installation instructions and general info]] 
+*[[UAAL_Android_Middleware_Developer_Guide|6 - universAAL/Android middleware developer guide]]
+*[[UAAL_Android_Application_Developer_Guide|7 - universAAL/Android application developer guide]]
+*[[LightSample_2|8 - Tutorial: universAAL/Android Lighting Example]]
+<!--*[[MW2.0|9 - Tutorial: universAAL/Android with MW 2.0]]-->

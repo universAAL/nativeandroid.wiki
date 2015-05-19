@@ -1,0 +1,161 @@
+<span style="font-size: small"> [[Low_Level_Design_2 |<< prev]] </span> <span style="font-size: medium"> | [[Home|1]] [[Refactoring_current_middleware|2]] [[High_Level_Design|3]] [[Low_Level_Design_2|4]]  [[Android_Installation_Instructions_and_General_Info|5]] [[UAAL_Android_Middleware_Developer_Guide|6]] [[UAAL_Android_Application_Developer_Guide|7]] [[LightSample_2|8]] <!--[[MW2.0|9]]--> | </span> <span style="font-size: small"> [[UAAL_Android_Middleware_Developer_Guide |next >>]] </span> <p align="right">[http://forge.universaal.org/mediawiki/index.php?title=Home&action=pdfbook Download universAAL on Android wiki pages as a PDF book]</p> 
+
+<font size="6">Android Installation instructions and general info</font>
+
+
+__TOC__
+
+
+== Introduction ==
+The intention of this page is to describe from scratch how to install the entire environment that is required for developing applications for the Android.
+This page also gives a useful information that may solve some issues that come up in the development process.
+
+== Installation and Setup ==
+=== Installing the SDK ===
+This page describes how to install the Android SDK and set up your development environment for the first time.
+If you encounter any problems during installation, see the [http://developer.android.com/sdk/installing.html#troubleshooting Troubleshooting] section at the bottom of this page.
+
+If you already have an Android SDK, use the Android SDK and AVD Manager tool to install updated tools and new Android platforms into your existing environment. For information about how to do that, see [http://developer.android.com/sdk/adding-components.html Adding SDK Components]
+
+
+Attribution (&copy; 2.5): http://developer.android.com/sdk/installing.html
+
+=== Step 1. Preparing Your Development Computer ===
+Before getting started with the Android SDK, take a moment to confirm that your development computer meets the [http://developer.android.com/sdk/requirements.html System Requirements].
+
+<span style="color:red">'''Note:''' although requirements say 3.5 version should do, for some reason it may not work. Recommended version is 3.7 (Indigo) or later</span>
+
+# Install JDK if you don't have it. Download and install package suitable for your operating system. Just make sure that current or version that you are going to use meets System Requirements mentioned above.
+# Install Eclipse (http://www.eclipse.org/downloads/). Recommended packages is Eclipse Classic (versions 3.5.1 and higher). <br><span style="color:red">'''Note:''' There could be an incompatibility between the preinstalled m2eclipse with the Eclipse IDE for Java EE Developers and Eclipse Java Developers, and between m2eclipse-android-integration plugin</span><br>Downloaded package just needs to be extracted from archive. Again, make sure Eclipse version meets the System Requirements.
+# Include your Java path to environment variables:
+## Access System Variables by right clicking on My computer and selecting properties<center><br>[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/1_sysvars_xp.jpg]]<br></center>
+## When System Properties window opens (If you are using Vista or Win7 click on Advanced system settings in the left pane before continuing), switch to Advanced tab (1), and click Environment Variables button (2). Locate and select "Path" variable in Systems variable list (3). Click Edit button (4). Edit variable value field by adding ";" and path to your JDK bin folder (5). Click OK on last 3 dialogs.<center><br>[[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/2_sysvars_xp2.jpg]]</center>
+
+=== Step 2. Downloading the SDK Starter Package ===
+The SDK starter package is not a full development environment—it includes only the core SDK Tools, which you can use to download the rest of the SDK components (such as the latest Android platform).
+
+* Get the latest version of the SDK starter package from the [http://developer.android.com/sdk/index.html SDK download page].
+If you downloaded a .zip or .tgz package (instead of the SDK installer), unpack it to a safe location on your machine. By default, the SDK files are unpacked into a directory named android-sdk-<machine-platform>.
+
+<span style="color:red">'''Note:''' extract / install SDK to path which contains no spaces (e.g. C:\AndroidSDK\). You will need to refer to this path later on while configuring ADT plug-in and you may run into problem if path will contain spaces</span>
+
+
+Attribution (&copy; 2.5): http://developer.android.com/sdk/installing.html
+
+=== Step 3. Installing the ADT Plugin for Eclipse ===
+
+Android offers a custom plugin for the Eclipse IDE, called Android Development Tools (ADT), that is designed to give you a powerful, integrated environment in which to build Android applications. It extends the capabilites of Eclipse to let you quickly set up new Android projects, create an application UI, debug your applications using the Android SDK tools, and even export signed (or unsigned) APKs in order to distribute your application. In general, developing in Eclipse with ADT is a highly recommended approach and is the fastest way to get started with Android.
+If you run into some problem trying to install or configure ADT try referencing http://developer.android.com/sdk/eclipse-adt.html#installing
+
+# Download ADT:
+## Start Eclipse, then select Help > Install New Software....
+## Click Add, in the top-right corner.
+## In the Add Repository dialog that appears, enter "ADT Plugin" for the Name and the following URL for the Location: **http://dl-ssl.google.com/android/eclipse/
+## Click OK
+## In the Available Software dialog, select the check-box next to Developer Tools and click Next (It may take some time until "Pending" will disappear and all will be loaded).
+## In the next window, you'll see a list of the tools to be downloaded. Click Next.
+## Accept the license agreements, then click Finish. If during installation you get a security warning saying that the authenticity or validity of the software can't be established, click OK.
+## When the installation completes, restart Eclipse.
+# Configuring ADT:
+## After your Eclipse restarted select Window > Preferences... to open the Preferences panel (Mac OS X: Eclipse > Preferences).
+## Select Android from the left panel.
+## You may see a dialog asking whether you want to send usage statistics to Google. If so, make your choice and click Proceed. You cannot continue with this procedure until you click Proceed.
+## For the SDK Location in the main panel, click Browse... and locate your downloaded SDK directory.
+## Click Apply, then OK.
+
+Attribution (&copy; 2.5): http://developer.android.com/sdk/eclipse-adt.html#installing
+
+=== Step 4. Adding Platforms and Other Components ===
+The SDK uses a modular structure that separates the major parts of the SDK—Android platform versions, add-ons, tools, samples, and documentation—into a set of separately installable components. The SDK starter package, which you've already downloaded, includes only a single component: the latest version of the SDK Tools. To develop an Android application, you also need to download at least one Android platform and the associated platform tools. You can add other components and platforms as well, which is highly recommended.
+
+# From within Eclipse, select Window > Android SDK and AVD Manager.
+# On the left page switch to Available Packages.
+# Select SDK Platform-tools, Documentation, and Usb Driver under Third-party Add-ons node > Google inc.
+# Also select at least one Android platform, it will be used for emulator and new project creation (platform should math phone you are going to use for launching applications)
+# Click Install Selected.
+# Accept all licenses to continue.
+
+
+Attribution (&copy; 2.5): http://developer.android.com/sdk/installing.html#AddingComponents
+
+=== Step 5. Connecting your phone to PC ===
+
+Refer to this website: http://developer.android.com/sdk/win-usb.html to check weather you need any specific configurations. If you are using windows, USB driver will probably be required. To install driver connect your phone using USB cable, and wait for windows to detect it. Windows may find drivers on their own, but if not (most likely WinXP case) you can specify driver path to downloaded SDK component location (..\android-sdk-windows\extras\google\usb_driver).
+
+== General Useful Information ==
+=== Installing an app in Android ===
+In case you want to install the app manually do as follows:
+# Build your Android project - the apk file will be located in the bin directory of your project
+# Navigate to ..\androidsdk\platform-tools
+# If you have only one connected device you can just Type: "adb install -r <FULL_PATH_TO_YOUR_APK_FILE>"
+# If you have more than one you should perform the two followings steps
+# Type: "adb devices" and extract the ID of your device
+# Type: "adb -s <DEVICE_ID> install -r <FULL_PATH_TO_YOUR_APK_FILE>"
+Now your application will be installed in your device.
+<br />
+Please note that you can do the same process for installing your app also in the Emulator.
+
+=== Uninstalling an app in Android ===
+In case you want to uninstall the app manually the process is very similar to the install process:
+# Navigate to ..\androidsdk\platform-tools
+# If you have only one connected device you can just Type: "adb uninstall <PACKAGE_NAME>"
+# If you have more than one you should perform the two followings steps
+# Type: "adb devices" and extract the ID of your device
+# Type: "adb -s <DEVICE_ID> uninstall <PACKAGE_NAME>
+
+=== Debugging an app in Android ===
+first, you should configure you device and application to enable debugging. To do so Please refer to: http://developer.android.com/guide/developing/device.html#top
+Moreover, below you can find explanation how to debug an app that is already run in your device.
+<br />
+The way to debug your already run app is to do as follows:
+# Open 'DDMS' perspective in Eclipse [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/DDMS_Perspective.png]]
+# If you didn't connect your device, do that now
+# Run the app you want to debug
+# You should see your device with the run app 
+# In order to debug, select the app from the list of run applications, and press on debug (marked with red circle) [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Debug_App.png]]
+# Now you will see the same "bug" icon beside the app process.
+<br />
+Please note that the project needs to be open in the same eclipse.
+<br />
+In case you encounter one of the following problems:
+# Question mark instead of the app name.
+# When you press on the 'Debug' button nothing happens
+Do as follows:
+# Navigate to ..\androidsdk\platform-tools
+# Type "adb kill-server"
+# Type "adb start-server"
+Now you should try again.
+
+=== Moving data from/into Android phone ===
+To enable data transfer between your PC and Android phone fallow the fallowing steps:
+# Connect your phone using USB cable to PC
+# Unlock your phone and pull down the notification bar (located at screen top) to open it
+# Click on USB connected line [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Usb_connected.png‎]]
+# Then click on "Turn on USB storage" button. View should change from green to orange [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Turn_on.png]]
+# Go to My Computer and open external storage. You can now transfer data from and to your phone
+'''Note:''' after uploading data to your phone, disable USB storage connection the same way is was activated. Only one device can access storage at the same time, so new data is not accessible for the phone while USB storage is still active.
+
+=== Checking the content of *.dex files ===
+Android programs are compiled into .dex (Dalvik Executable) files, which are in turn zipped into a single .apk (Android Package) file on the device. .dex files can be created by automatically translating compiled applications written in the Java programming language.
+
+To view the content of already compiled *.dex file you can use dexdump tool provided with Android SDK. dumpdex.exe is located at platform-tools directory within your Android SDK installation path. To use this tool you need to open command line (type cmd in start\run in WinXP or search field in newer Windows versions), navigate to platform-tools directory with "cd <folder>" command and run the tool providing path to *.dex file. Example command:
+   dexdump.exe "C:\<path to the project>\bin\classes.dex"
+
+If you are using CygWin you can replace simple Windows command line with it, to enable advanced features as filtering. Start your CygWin command line and navigate to platform-tools directory with same cd command. Example command of filtering only classes included to *.dex file:
+   ./dexdump.exe "c:\<path to the project>\bin\classes.dex" | grep Class
+
+For flags and additional help using dexdump tool you can type "dexdump.exe --help" command.
+
+== Summary ==
+Now that you have a working Android Development environment. You should refer to [http://developer.android.com/resources/tutorials/hello-world.html Hello World tutorial]. This tutorial explains how to create and run projects on emulator. If you want to run your project on real device you should make a few adjustments to your application and phone before doing so. Please refer to http://developer.android.com/guide/developing/device.html for detailed instructions.
+
+== Chapters ==
+*[[Home|1 - Introduction to the UniversAAL on Android]]
+*[[Refactoring_current_middleware|2 - Refactoring middleware sub-task before porting it to Android]]
+*[[High_Level_Design|3 - High Level Design]] 
+*[[Low_Level_Design_2|4 - Low Level Design]] 
+*[[Android_Installation_Instructions_and_General_Info|5 - Android Installation instructions and general info]] 
+*[[UAAL_Android_Middleware_Developer_Guide|6 - universAAL/Android middleware developer guide]]
+*[[UAAL_Android_Application_Developer_Guide|7 - universAAL/Android application developer guide]]
+*[[LightSample_2|8 - Tutorial: universAAL/Android Lighting Example]]
+<!--*[[MW2.0|9 - Tutorial: universAAL/Android with MW 2.0]]-->
