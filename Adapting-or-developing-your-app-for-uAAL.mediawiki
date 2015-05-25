@@ -1,23 +1,23 @@
 This page explains how to develop or modify an Android application so that it communicates with the Native Android universAAL Middleware Application (a.k.a. the uAAL app), and consequently, with the rest of applications connected to universAAL. This process is also called "universAALizing" an application.
 
 == Basic Concepts and Design ==
-Before you starting coding you must first understand how the adaptation works and what you will need fur such work. In other words, you need to design the adaptation. It is assumed that you already understand the concepts of universAAL. For what matters to Android applications, you can basically do 4 things: Providing services, requesting services, sending context events and receiving context events. These concepts (services, context and other basic universAAL stuff like ontologies) are not explained here, so you better have read the proper material about universAAL before.
+Before you starting coding you must first understand how the adaptation works and what you will need. It is assumed that you already understand the concepts of universAAL. For what matters to Android applications, you can basically do 4 things: Providing services, requesting services, sending context events and receiving context events.
 
 '''Providing services'''
 
-"Providing a service" to universAAL means you expose some "operation" that can be semantically requested by other universAAL applications. These can contain inputs and outputs. If your application is going to provide a service, you will need an Android Service class, because whenever your service is called from universAAL, the middleware will invoke that Android Service with an intent ''(You can use a Broadcast Receiver instead of an Android Service, which is MANDATORY in Android 5.0)''. If your service has to return oputputs, it will have to send an intent to a broadcast receiver.
+"Providing a service" to universAAL means you expose some "operation" that can be semantically requested by other universAAL applications. These can contain inputs and outputs. If your application is going to provide a service, you will need an Android Broadcast Receiver, that will be called whenever your service is called from universAAL. If your service has to return outputs, it will then have to send an intent containing them.
 
 [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_dev_flow_1.png]] <br>
 
 '''Requesting services'''
 
-This means you semantically request the universAAL service bus to execute a certain service (if it exists). To do this you will need to send an intent with a specific action and category. If you also need some output from the executed service, you will need to have a broadcast receiver, where the middleware will send the response with an intent.
+This means you semantically request the universAAL service bus to execute a certain service (if it exists). To do this you will need to send an intent with a specific action and category. If you also need some output from the executed service, you will need to have a broadcast receiver, where the middleware will send the response.
 
 [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_dev_flow_2.png]] <br>
 
 '''Sending events'''
 
-Sending an event to the context bus will broadcast it to all universAAL applications that are listening to that type of events. TO do so, you just need to send an intent with a specific action and category.
+Sending an event to the context bus will broadcast it to all universAAL applications that are listening to that type of events. To do so, you just need to send an intent with a specific action and category.
 
 [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_dev_flow_3.png]] <br>
 
@@ -27,27 +27,25 @@ On the other hand, if you expect to receive events, you will need to implement a
 
 [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/Android_dev_flow_4.png]] <br>
 
-As you see all of this is quite straight-forward, but there are of course a lot of details left. For now just take into account what Android components you need depending on the kind of universAAL features you want:
-*Providing service > have an Android Service or Broadcast Receiver (+Optional: sending an Intent to a Broadcast Receiver)
-*Requesting service > Sending Intent to a Broadcast Receiver (+Optional: have a Broadcast Receiver)
-*Sending event > Sending an Intent to a Broadcast Receiver
-*Receiving event > have a Broadcast Receiver
+Summarizing, these are the Android components you need depending on the kind of universAAL features you want:
+*Providing service > Have an Android Broadcast Receiver (+Optional if outputs: sending an Intent)
+*Requesting service > Sending Intent (+Optional if outputs: have a Broadcast Receiver)
+*Sending event > Sending an Intent
+*Receiving event > Have a Broadcast Receiver
 
-== Setting Up the Environment and the Application ==
-First of all you must note that the middleware application works on Android 2.3.3 and above (SDK version 10 or greater) so your application should comply with this as well. And we say "should" because universAALizing an app has nothing to do with the SDK level, as it barely touches the code. You can universAALize an app designed for Android 2.2 (SDK 8). If that app runs in an Android 2.3.3 device, it will work OK with universAAL. But if it is run in Android 2.2, it won't work with unviersAAL, simply because universAAL cannot run there.
+== Setting up the application manifest ==
+First of all you must note that the middleware application works on Android 2.3.3 (API 10) and above. Your own app may have a lower requirement, but since uAAL needs 2.3.3, it will only work with uAAL in that Android version.
 
-Your next step is declaring the universAAL metadata in your application manifest. You do this by including the following tag:
+Your next step is declaring the universAAL metadata file in your application manifest. You do this by including the following tag:
 
  <meta-data android:name="org.universAAL.android.metadata" android:resource="@raw/uaal"/>
 
-In your <code> < application > </code> section. Look at the <code> android:resource </code> part of the tag. It identifies the XML file in your "res/raw" application resources folder that will contain the universAAL metadata. You can change the name to whatever you want, but it must be without the extension (it is always a XML file) and must be always placed in the "raw" folder. '''ATTENTION:''' After version 3.1.1-S this metadata can no longer be defined in <code> < activity > </code> and <code> < service > </code> sections, only in <code> < application > </code>. <!--You don't need to use just one file. You can define more files by adding more of these tags to your <code> < activity > </code> and <code> < service > </code> sections, but all of them must always use different file names. We recommend that, for clarity, you use just one file, declared in the <code> < application > </code> section.-->
-
-After this, or before, make sure that XML file exists and is located in the "res/raw" folder of your application. Then you can open it and start writing universAAL metadata.
+In your <code> < application > </code> section. Look at the <code> android:resource </code> part of the tag. It identifies the XML file in your "res/raw" application resources folder that will contain the universAAL metadata. You can change the name to whatever you want, but it must be without the extension (it is always a XML file) and must be always placed in the "raw" folder. 
 
 == Writing Metadata ==
 Writing the metadata document is the though part of universAALizing an Android application. It is how you set the equivalence between universAAL messages and Android interactions. The tricky thing is having to deal with RDF Turtle language and setting the variable mappings.
 
-The metadata file is a XML file, which structure is not controlled by an schema, but is based on the universAAL "functional manifest". The functional manifest is originally used for managing permissions, and is automatically generated for universAAL OSGi-based applications. A trick is to develop a universAAL OSGi-based application with the callers, publishers, etc, you want to include in your app and use its functional manifest as a starting point for the metadata file. However the metadata changes a bit the required content and adds some tags.
+The metadata file is a XML file, which structure is not controlled by an schema, but is based on the universAAL "functional manifest". The functional manifest is originally used for managing permissions, and is automatically generated for universAAL OSGi-based applications. A trick is to develop a universAAL OSGi-based application with the callers, publishers, etc, you want to include in your app and use its functional manifest as a starting point for the metadata file. However the metadata changes a bit the required content and adds some tags. Another alternative is coding that same mock-up OSGi application but use the <code>MessageContentSerializerEx</code> OSGi interface from mw.data.serialization to obtain the Turtle serializations you need.
 
 This is the basic structure of the metadata XML file:
 
