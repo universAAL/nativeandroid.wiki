@@ -17,7 +17,7 @@ Although the uAAL app could be run as soon as it is installed (it will generate 
 Each uAAL-compatible app will require some ontologies to work with the uAAL app. The uAAL app alredy includes support for the core ontologies (phWorld, unit, measurement, profile) but if your uAAL-compatible apps rely on additional ontologies, you have to add them to the Android device first. 
 
 For each additional ontology you need, you have to add the "dexed" jar file of the compiled ontology project to the ontology folder of the uAAL app. 
-*"Dexing" a jar is converting its classes to Dalvik executables (.dex). You have to use the '''dx''' and '''aapt'''tools included in the Android SDK to generate them ''dx --dex --output=classes.dex {yourjar}'' then add them ''aapt add {yourjar} classes.dex'' 
+*"Dexing" a jar is converting its classes to Dalvik executables (.dex). You have to use the '''dx''' and '''aapt'''n tools included in the Android SDK to generate them (''dx --dex --output=classes.dex {yourjar}'') then add them (''aapt add {yourjar} classes.dex'') 
 *The default folder where you have to place the dexed ontologies in the Android device is {sdcard}/data/felix/ontologies, but you can change it in the uAAL app settings (see below)
 
 Adding the ontology jars may not be enough. If you have multiple jars, you must make sure they are loaded in the right order. You can specify the order adding one of the following files to the folder:
