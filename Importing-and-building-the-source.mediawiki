@@ -1,0 +1,20 @@
+The universAAL Middleware Android Application is just a regular Android application, but the source code is not as regular: it has some particularities that make it a bit more difficult to import in an IDE than other apps.
+
+== Importing in Eclipse ==
+The universAAL application combines two different project natures: it is an Android project, with its Android Manifest, but it is also a Maven project, with a POM file. It gets its dependencies from these two sources, both from the Android dependencies and private libraries, and from the Maven dependencies declared in the POM. In practice, you can treat it like any other Android project, only you can add Maven dependencies to its POM.
+
+Before getting into details, it is assumed that you already know and have installed [[http://www.oracle.com/technetwork/es/java/javase/downloads/index.html the Java JDK]], [[http://developer.android.com/sdk/index.html#Other the Android SDK]] and [[https://eclipse.org/downloads/ the Eclipse IDE]]. Because of the dual nature of the application, you will need the Android ADT plugin (update site: http://dl-ssl.google.com/android/eclipse/), the Maven plugin (usually included in Eclipse, but just in case the update site is http://download.eclipse.org/technology/m2e/releases) and finally an Android-Maven integration plugin, available from the update site: http://rgladwell.github.com/m2e-android/updates/
+
+Once Eclipse is properly set up, you can clone/download the source of the application from https://github.com/universAAL/nativeandroid/tree/master/mw.container.android . Then import it as an Existing Eclipse project: ''File > Import > General > Existing Projects into Workspace''.
+
+Once imported it will show some error. This is normal: to ease the dependency configuration process we included a static reference to the Google Play Services library. To fix it, first import a copy of the Google Play Services library following the steps in http://developer.android.com/google/play-services/setup.html#Setup . Make sure you have selected "Using Eclipse with ADT" from the drop-down.
+
+Once you have imported the Play Services library (remember to make it a copy in your workspace), right click the uAAL app project and select ''properties > Android''. In the bottom box, remove the missing library and add the Play Services library you just imported.
+
+== Importing in Android Studio ==
+Coming soon.
+
+== Customizing the code ==
+===Settings===
+===Ontologies===
+== Building and running ==
