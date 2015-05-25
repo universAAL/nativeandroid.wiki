@@ -40,7 +40,7 @@ Your next step is declaring the universAAL metadata file in your application man
 
  <meta-data android:name="org.universAAL.android.metadata" android:resource="@raw/uaal"/>
 
-In your <code> < application > </code> section. Look at the <code> android:resource </code> part of the tag. It identifies the XML file in your "res/raw" application resources folder that will contain the universAAL metadata. You can change the name to whatever you want, but it must be without the extension (it is always a XML file) and must be always placed in the "raw" folder. 
+In your <code> < application > </code> section. Look at the <code> android:resource </code> part of the tag. It identifies the XML file in your "res/raw" application resources folder that will contain the universAAL metadata. You can change the name to whatever you want, without extension (always a XML file). 
 
 == Writing Metadata ==
 Writing the metadata document is the though part of universAALizing an Android application. It is how you set the equivalence between universAAL messages and Android interactions. The tricky thing is having to deal with RDF Turtle language and setting the variable mappings.
@@ -75,12 +75,12 @@ This is the basic structure of the metadata XML file:
     </permissions>
  </application>
 
-The first thing you can see is that it uses encoding "iso-8859-1". You can use "utf-8" as recommended by universAAL but it seems to make no difference. Then you can see that the file practically has just two sections, one for service bus and another for context bus (UI bus is out of scope in Android). Each of which can have several (or none) advertisements and requirements.
+You can use encoding "iso-8859-1" or "utf-8". The file has just two sections, one for service bus and another for context bus (UI bus is out of scope in Android). Each of which can have several (or none) advertisements and requirements.
 
-In the service bus, advertisements are Service Callees, and requirements are Service Callers. In context bus, advertisements are Context Publishers and requirements are Context Subscribers. The content of each of those sections must comply to different templates, which are explained in the following sections.
+In the service bus, advertisements are Service Callees, and requirements are Service Callers. In context bus, advertisements are Context Publishers and requirements are Context Subscribers.
 
 === Service Callee ===
-The following is the structure of a Service Callee section, which goes into the service bus advertisement section. You can find an example for this in the Lighting Example.
+The following is the structure of a Service Callee section, which goes into the service bus advertisement section.
 
  <advertisement>
     <title> <! -- SHORT TITLE OF THE CALLEE --> </title>
@@ -104,22 +104,21 @@ The following is the structure of a Service Callee section, which goes into the 
     </serialization>
  </advertisement>
 
-The title and description are just for human readability, they have no function, and all advertisements and requirements have it. The rest of tags have different functions depending on the advertisement or requirement.
-
 The <code><serialization></code> section in this case contains the Turtle-serialized form of the universAAL service profile you are providing.
 
-The <code><action></code> and <code><category></code> are used to build the service intent that will be sent by universAAL to your app when your provided service is requested. So your app must implement an Android Service that reacts to this intent.
+The <code><action></code> and <code><category></code> are used to build the service intent that will be sent by universAAL to your app when your provided service is requested.
 
+==== Inputs ====
 If the universAAL service profile you serialized requires inputs, you can obtain the values of these inputs from the intent received by your app. The mapping is made thanks to the <code><input></code> section:
 
-The <code><key></code> tag must contain the fully qualified (namespace included) URI of the input you want to map, as it appears in the serialization. The <code><value></code> tag is the name of the intent extra where the value of that input will be stored. This way, from your app, you just need to get the extra with the name you specified in the <code><value></code> tag, and you will obtain the input object. If it was a native type (Boolean, Integer...) it will be a class of that type. If it was an ontological Resource, you will get the URI String. If your are not interested in handling URIs in this case, you can use bracket delimiters to get only the part of the URI you are interested in. For instance, if you know you will receive a URI like <code><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home</nowiki></code> but you are just interested in the number (12 in this case), you can write the value tag as follows: <code><value><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number}home</nowiki></value></code>. This way you will get the number as a String in the extra identified by the word in brackets (in this case, you will get "12" in the extra identified as "lamp_number").
-
-When your app has to return an output for this service (if there is an output declared in your serialized service profile), you have to do so by sending a Broadcast Intent with the <code><replyAction></code> and <code><replyCategory></code>. If your profile does not include outputs, do not declare these fields in the metadata! <ref>You can also choose not to add these fields even if your profile does have outputs, in which case you will receive the reply action and category included in the call: the intent you first received will contain the extras "replyToAction" and "replyToCategory", indicating where you should send your response.</ref>. You must include the outputs as extras in that broadcast intent, according to the <code><output></code> mapping in your metadata:
+The <code><key></code> tag must contain the fully qualified (namespace included) URI of the input you want to map, as it appears in the serialization. The <code><value></code> tag is the name of the intent extra where the value of that input will be stored. From your app you can get the intent extra with the name you specified in <code><value></code>, and you will obtain the input object. If it was a native type (Boolean, Integer...) it will be a class of that type. If it was an ontological Resource, you will get the URI String. If your are not interested in handling URIs, you can use bracket delimiters to get only the part of the URI you are interested in. For instance, if you know you will receive a URI like <code><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home</nowiki></code> but you are just interested in the number (12 in this case), you can write the value tag as follows: <code><value><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number}home</nowiki></value></code>. This way you will get the number as a String in the extra identified by the word in brackets (in this case, you will get "12" in the extra identified as "lamp_number").
+==== Outputs ====
+When your app has an output declared in the serialized service profile, you have to send a Broadcast Intent with the <code><replyAction></code> and <code><replyCategory></code>. If your profile does not include outputs, do not declare these fields in the metadata! <ref>You can also choose not to add these fields even if your profile does have outputs, in which case you will receive the reply action and category included in the call: the intent you first received will contain the extras "replyToAction" and "replyToCategory", indicating where you should send your response.</ref>. You must include the outputs as extras in that intent, according to the <code><output></code> mapping in your metadata:
 
 The <code><key></code> tag must contain the fully qualified (namespace included) URI of the output you want to map, as it appears in the serialization. If the output is a native type or an array of those, then you just need to put a String in the <code><value></code> tag. That will be the extra ID where you must put the output in your response intent. If the output however has to be an ontological Resource, you have to define the <code><value></code> as the following example: <code><value><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number_array}home@http://ontology.universaal.org/Lighting.owl#LightSource</nowiki></value></code>. The string in brackets is the extra ID where you will put the output value as a String. The string after "@" is the Type URI of the Resource that is expected in the output. If you put "12" in the extra "lamp_number_array", this will result in a LightSource object with URI <code><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home</nowiki></code>.
 
 === Service Caller ===
-The following is the structure of a Service Caller section, which goes into the service bus requirement section. You can find an example for this in the Lighting Example.
+The following is the structure of a Service Caller section, which goes into the service bus requirement section.
 
  <requirement>
     <title> <! -- SHORT TITLE OF THE CALLER --> </title>
@@ -144,20 +143,22 @@ The following is the structure of a Service Caller section, which goes into the 
     </serialization>
  </requirement>
 
-You can see that the structure is the same as the Service Callee, but in this case the rest of tags have a different purpose, and the <code><serialization></code> is of the Service Request you want to execute. Because Service Request are not generic, if the request contains inputs, these must contain actual values. You will understand this better in the Lighting example. 
+In this case the <code><serialization></code> is of the Service Request you want to execute.
 
-The <code><action></code> and <code><category></code> in this case are for the broadcast intent that your app has to send, and will be handled by the middleware. Remember that the inputs in your serialization have to be actual values, so you can change that value with the help of the <code><input></code> section:
+The <code><action></code> and <code><category></code> in this case are for the broadcast intent that your app has to send, and will be handled by the middleware.
 
-Unlike the Service Callee, the <code><key></code> tag is just a "variable" ID. The <code><value></code> tag is an extra ID. You will use the variable ID to delimit a section of the input URI in your request that will be replaced with the string content of the extra. For instance, in a serialization with a specific input like this: <code><nowiki>...owl:hasValue <http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp&var1;00&var1;home> ;...</nowiki></code>, you can use <code><key>var1</key></code> and <code><value>lamp_number</value></code> to set the input to <code><nowiki><http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home></nowiki></code> if you put "12" in the "lamp_number" intent extra <ref>Notice that in the serialization the variable ID is escaped with "&" at the beginning and ";" at the end. Also, the URI of the input may appear in several places in the serialization. Make sure it appears the same everywhere.</ref>.
+Notice the <code><remote></code> tag. It is an optional tag only used for callers that need to access service callees in a remote AAL Space when the connection is being established through the AAL Space Gateway or Remote API. To enable it, the content must be in the form: <code>URIofthecalledservice@NAMESPACEofthecalledserver</code> for the Gateway, or just be present for the Remote API.
+====Inputs====
+Because Service Request are not generic, if the request contains inputs, the serialization will contain actual values. You can replace them with the help of the <code><input></code> section:
 
-If your service request requires outputs, you will receive them as a Broadcast intent with the action and category specified in <code><replyAction></code> and <code><replyCategory></code>. The outputs will be embedded as intent extras, mapped as defined in the <code><output></code> sections:
+The <code><key></code> tag is just a "variable" ID. The <code><value></code> tag is an extra ID. You will use the variable ID to delimit a section of the input URI in your request that will be replaced with the string content of the extra. For instance, in a serialization with a specific input like this: <code><nowiki>...owl:hasValue <http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp&var1;00&var1;home> ;...</nowiki></code>, you can use <code><key>var1</key></code> and <code><value>lamp_number</value></code> to set the input to <code><nowiki><http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home></nowiki></code> if you put "12" in the "lamp_number" intent extra (Notice that the variable ID is escaped with "&" at the beginning and ";" at the end). The URI of the input may appear in several places in the serialization, make sure it appears the same everywhere.
+====Outputs====
+If your service request requires outputs, you will receive them in a Broadcast intent with the action and category specified in <code><replyAction></code> and <code><replyCategory></code>. The outputs will be embedded as intent extras, mapped as defined in the <code><output></code> sections:
 
-In this case the <code><output></code> section behaves more like in the Service Callee. The <code><key></code> tag must contain the fully qualified URI of the output you desire, as written in the serialization. The <code><value></code> tag contains the intent extra ID you can use to get the value of the output from the intent. Again, if the object is a native type or array, you will get it directly. If it is an ontological Resource, you will get the URI. And you can also use the brackets to get only the part of the URI you want, just like in the <code><input></code> section of Service Callee.
-
-Finally, notice the <code><remote></code> tag. It is an optional tag only used for callers that need to access service callees in the remote AAL Space when the connection is being established through the AAL Space Gateway, instead of direct access. The content must be in the form: <code>URIofthecalledservice@NAMESPACEofthecalledserver</code>.
+In the <code><output></code> section the <code><key></code> tag must contain the fully qualified URI of the output you desire, as written in the serialization. The <code><value></code> tag contains the intent extra ID you can use to get the value of the output from the intent. If the object is a native type or array, you will get it directly. If it is an ontological Resource, you will get the URI. You can use the brackets to get only the part of the URI you want, just like in the <code><input></code> section of Service Callee.
 
 === Context Publisher ===
-The following is the structure of a Context Publisher section, which goes into the context bus advertisement section. You can find an example for this in the Lighting Example.
+The following is the structure of a Context Publisher section, which goes into the context bus advertisement section.
 
  <advertisement>
     <title> <! -- SHORT TITLE OF THE PUBLISHER --> </title>
@@ -175,14 +176,14 @@ The following is the structure of a Context Publisher section, which goes into t
     </serialization>
  </advertisement>
 
-The structure is again similar but it only has <code><input></code> sections, no <code><output></code> sections, and the serialization is of the Context Event to send. Because Context Events are not generic, this serialized event must contain specific values, that will be changed according to the input mapping<ref>The serialization of the context event MUST also include the serialization of its hasContextProvider property, and this ContextProvider must also serialize its providedEvents property. This is used for the registration of the Publisher</ref>.
+The serialization is of the Context Event to send. Because Context Events are not generic, this serialized event must contain specific values, that will be changed according to the input mapping. The serialization of the context event MUST also include the serialization of its hasContextProvider property, and this ContextProvider must also serialize its providedEvents property.
 
-The <code><action></code> and <code><category></code> are the ones you must put in the broadcast intent that your app has to send when you want to send an event. To change the values of the event to what you want, you have to include those values as extras in the intent, following the input mappings:
-
-You have seen this before. You define a "variable" ID in the input <code><key></code> tag, and an extra ID in the <code><value></code> tag. The text delimited by the variable in the serialization will be substituted by the string content of the intent extra<ref>In this type of variable substitution, you can embed an extra that is a native type, like Boolean. When substituted in serialization, it will be in the string form returned by its toString() method.</ref>.
+The <code><action></code> and <code><category></code> are the ones you must put in the broadcast intent that your app has to send when you want to send the event. To change the values of the event to what you want, you have to include those values as extras in the intent, following the input mappings.
+====Inputs====
+You define a "variable" ID in the input <code><key></code> tag, and an extra ID in the <code><value></code> tag. The text delimited by the variable in the serialization will be substituted by the string content of the intent extra. <ref>When you embed an extra that is a native type, like Boolean, when substituted in serialization, it will be in the string form returned by its toString() method.</ref>.
 
 === Context Subscriber ===
-The following is the structure of a Context Subscriber section, which goes into the context bus requirement section. You can find an example for this in the Lighting Example.
+The following is the structure of a Context Subscriber section, which goes into the context bus requirement section.
 
  <requirement>
     <title> <! -- SHORT TITLE OF THE SUBSCRIBER --> </title>
@@ -201,22 +202,22 @@ The following is the structure of a Context Subscriber section, which goes into 
     </serialization>
  </requirement>
 
-The structure is the same of the Context Publisher but with outputs instead of input sections, and the serialization is of a Context Event Pattern, indicating which events you are interested in.
+The serialization is of a Context Event Pattern, indicating which events you are interested in.
 
 The <code><action></code> and <code><category></code> are those of an intent that will be sent to your app, which must implement a Broadcast receiver for those. These are sent every time a matching event is sent from the middleware.
 
-You can extract values of the event from the received intent thanks to the <code><output></code> mappings: The <code><key></code> must contain the URI of the context event property you are interested in<ref>You should just limit yourself to the subject, predicate and object properties of the event, which have URIs: <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#subject</nowiki></code> , <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate</nowiki></code> and <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#object</nowiki></code></ref>. The <code><value></code> tag identifies the intent extra where the value of the property can be retrieved. Like in previous cases, you can get native types as objects, and ontological Resources as string URIs. And in the latter case you can use the brackets to get only pieces of the URI.
-
-Notice that here there is also the optional <code><remote></code> tag. In this case it identifies that context events should also be received from the remote AAL Space when the AAL Space Gateway is active. To activate this, the tag has to be present, with any value.
+There is also the optional <code><remote></code> tag. In this case it identifies that context events should also be received from the remote AAL Space when the AAL Space Gateway or Remote API are active. To activate this, the tag has to be present, with any value.
+====Outputs====
+You can extract values of the event from the received intent thanks to the <code><output></code> mappings: The <code><key></code> must contain the URI of the context event property you are interested in. You should just limit yourself to the subject, predicate and object properties of the event <ref>Their URIs are: <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#subject</nowiki></code> , <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate</nowiki></code> and <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#object</nowiki></code></ref>. The <code><value></code> tag identifies the intent extra where the value of the property can be retrieved. You can get native types as objects, and ontological Resources as string URIs. And in the latter case you can use the brackets to get only pieces of the URI.
 
 == Writing Code ==
-The bulk of the work for universAALizing an app was writing the metadta but there is still one small step left. Until now, everything has been modifying auxiliary files, but now you are going to write some (small, tiny) code. Perhaps you will not even have to write code at all if your app already relies on intents for communication.
+Until now, everything has been modifying auxiliary files, but now you are going to write some (small, tiny) code. Perhaps you will not even have to write code at all if your app already relies on intents for communication.
 
 '''Service Callee'''
 
-As commented in the first section, if you want to provide a service callee you will need an Android Service. Here we will not give any details on how to create an Android Service. Suffice to say that it extends the Service class, and must be defined in the manifest. This is important since you must make sure that the service definition in the manifest includes an intent filter which matches the <code><action></code> and <code><category></code> defined in the metadata. Something like this:
+If you want to provide a service callee you will need an Android Broadcast Receiver. You must make sure that the receiver definition in your manifest includes an intent filter which matches the <code><action></code> and <code><category></code> defined in the metadata. Something like this:
 
- <service android:name=".service.LightService">
+ <receiver android:name=".service.LightService" android:enabled="true" android:exported="true" >
     ...
     <intent-filter>
         <action android:name="org.universaal.nativeandroid.lightserver.GET_CONTROLLED_LAMPS" />
@@ -224,37 +225,27 @@ As commented in the first section, if you want to provide a service callee you w
     </intent-filter>
  </service>
 
-Then in that Android service class you will receive the intent when the service is requested from universAAL. The you can extract the inputs from the intent extras. You do that with something like:
+Notice that "enabled" determines that the receiver is working, and "exported" that it is reachable by other applications. Which is the case of universAAL. You can also register broadcast receivers programatically.
+
+Then in that Android receiver class you will receive the intent when the service is requested from universAAL. You can extract the inputs from the intent extras:
 
  @Override
- protected void onHandleIntent(Intent intent) {
+ public void onReceive(Context context, Intent intent) {
     String lampAsStr = (String) intent.getExtras().get("lamp_number");
  }
 
-Of course, you can choose to implement this however you want, but the basic interaction is like this. Then if you need to send back some response outputs, you will have to send (from wherever in your app, but please make it as quick as possible) an intent to the middleware with the action and category specified in the <code><replyAction></code> and <code><replyCategory></code> metadata. And adding the outputs themselves as extras. This can be done with something like:
+If you need to send back some response outputs, you will have to send (from wherever in your app, but please make it as quick as possible) an intent to the middleware with the action and category specified in the <code><replyAction></code> and <code><replyCategory></code> metadata. And adding the outputs themselves as extras:
 
  Intent reply = new Intent("org.universaal.nativeandroid.lightserver.REPLY_GET_CONTROLLED_LAMPS");
  reply.addCategory("android.intent.category.DEFAULT");
  reply.putExtra(lamp_number_array, "12");
  sendBroadcast(reply);
 
-This can vary depending on where you are issuing these calls or the outputs you want to return, but this is basically it.
-
 '''Service Caller'''
 
-Remember that for requesting a service you just need to send a broadcast intent. This is done like in the last code shown above, but changing the extras (which in this case will be input mappings) and the action and category as appropriate, depending on the metadata.
+For requesting a service you just need to send a broadcast intent. This is done like in the last code shown above, but changing the extras (which in this case will be input mappings) and the action and category as appropriate, depending on the metadata.
 
-For getting the output results you will need to register an Android broadcast receiver. Broadcast receivers are classes that extend from the BroadcastReceiver class of Android. You can declare them in the manifest, with the appropriate action and category (the <code><replyAction></code> and <code><replyCategory></code> metadata), like this:
-
- <receiver android:name=".LampStateChangedBroadCastReceiver" android:enabled="true" android:exported="true" >
-    ...
-    <intent-filter>
-        <action android:name="org.universaal.nativeandroid.lighting.LAMP_STATE_CHANGED" />
-        <category android:name="android.intent.category.DEFAULT" />
-    </intent-filter>
- </receiver>
-
-Notice that "enabled" determines that the receiver is working, and "exported" that it is reachable by other applications. Which is the case of universAAL. You can also register broadcast receivers programatically. When the response arrives from the middleware to your broadcast receiver, you will be able to handle it and extract outputs from the intent like this:
+For getting the output results you will need to register an Android broadcast receiver. When the response arrives from the middleware to your receiver, you will be able to extract outputs:
 
  @Override
  public void onReceive(Context context, Intent intent) {
@@ -270,7 +261,7 @@ To send a context event you just need to send a broadcast intent to the action a
 
 '''Context Subscriber'''
 
-You will need another broadcast receiver for this, or an existing one. Make sure the receiver is declared in the manifest (or by code) with the right intent filter, as specified in the metadata. Then you can extract values from the event once you receive the intent in the receiver. This is done with the same type of code as shown in the Service Caller above.
+You will need another broadcast receiver for this. You can extract values from the event once you receive the intent in the receiver. This is done with the same type of code as shown in the Service Caller above.
 
 == Notes ==
 <references />
