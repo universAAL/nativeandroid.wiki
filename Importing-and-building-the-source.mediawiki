@@ -12,9 +12,22 @@ Before getting into details, it is assumed that you already know and have instal
 Coming soon.
 
 == Customizing the code ==
+You can find an overall description of the structure of the source code in the first [[Design of the uAAL Android App|wiki page]]. One of the reasons you may ant to modify the source code is deployment: to properly run universAAL it must be configured to your needs before it starts. In large deployment scenarios it would be time-consuming to manually set up many installations of the app, so you may find it is better to pre-compile the uAAL app with your own default configurations.
 ===Settings===
+You can find a description of all settings and options [[Running uAAL in Android#Settings|here]]. If you would like to set your own defaults, you would need to modify the following:
+*Open the AppConstants.java class in org.universAAL.android.utils. At the bottom you will find all the defaults for the settings. Set them to your own values.
+*Open the defaults.xml file in the res/values resource folder. It also contains the default settings. Make sure they are the same as in AppConstants.java.
 ===Ontologies===
+The uAAL app includes the core ontologies of universAAL: phWorld, profile, unit and measurement. You can add any other ontology you want by modifying the following:
+#[[Running uAAL in Android#Ontologies|Dex]] the jar files of the ontologies you want to include, and change their names so they use only alphanumeric characters (i.e. no dots).
+#Place the dexed jar files in the res/raw fodler of the uAAL app project.
+#Open the Config.java class from org.universAAL.android.utils
+#Find the "createFiles" method and uncomment the commented lines you will find there. Follow the examples there but with the ontologies you added. Make sure you put them in the right ontology startup order.
+
 == Building and running ==
 If you try to simply run or export the uAAL Android application from the source you imported it will probably fail: it has a lot of dependencies and it will hit the 65536 method limit. This is actually Google's fault, for cramming so many APIs into Google Play Services. There are some workarounds to avoid this limitation, which you can find in https://developer.android.com/tools/building/multidex.html. However the quickest thing to do is chop down Google Play Services. Using Gradle it is a simple as referencing only the parts of the Play Services APIs you need as dependencies (universAAL only needs the Google Cloud Messaging API). But there is no equivalent easy way using Eclipse ADT.
 
-However, there is a dirty way to do this: When you imported Google Play Services in Eclipse in the above instructions you (sould have) made a copy of it. Now you can locate that copy in your workspace and find the .jar file that contains the actual library. Open the .jar file (something like WinRAR will do) and start removing the packages you don't need from com/google/android/gms (things like appdatasearch, cast, drive, fitness, games, location, maps, nearby, panorama, wallet, wearable... just don't remove gcm and common packages). Once you are done, refresh and rebuild all projects and uAAL should be ready to run, build or export as any other Android app.
+However, there is a dirty way to do this: When you imported Google Play Services in Eclipse in the above instructions you (sould have) made a copy into your workspace. 
+#Locate that copy in your workspace and find the .jar file that contains the actual library (usually in {yourWorkspace}\google-play-services_lib\libs).
+#Open the .jar file (something like WinRAR will do) and start removing the packages you don't need from com/google/android/gms (things like appdatasearch, cast, drive, fitness, games, location, maps, nearby, panorama, wallet, wearable... just don't remove gcm and common packages).
+#Once you are done, refresh and rebuild all projects and uAAL should be ready to run, build or export as any other Android app (e.g. richt click > run as > Android application).
