@@ -63,5 +63,5 @@ One of the most interesting features of the uAAL Android app is that it can conn
 #*Set the property ''remoteChannelConfig=true'' 
 #*Set the property ''remoteChannelConfigURL=file:///C:/examplePath/karaf/etc/udp.xml'' with your own path, that points to the UDP file you just downloaded in the /etc folder
 #Edit the system.properties file from the /etc fodler of Karaf and add the property ''org.universAAL.middleware.peer.is_coordinator=false'' to true or false depending on if you want to set the Karaf instance as the Service Coordinator (see the Android setting above). Remember only one instance can be the Service Coordinator if you want the Service Calls transferred between them. Also take into account that whoever is not the coordinator will not fully start uAAL until it joins the one who is.
-
-Once configured you can start first one instance (preferably the Service Coordinator one) then the other. If everything is correct, you can type the command "universaal:peers" in Karaf and you should see two nodes (bothe marked as AALSpace COORDINATOR - this is OK). 
+<br>
+Once configured you can start first one instance (preferably the Service Coordinator one) then the other. If everything is correct, you can type the command "universaal:peers" in Karaf and you should see two nodes (both marked as AALSpace COORDINATOR - this is OK). 
