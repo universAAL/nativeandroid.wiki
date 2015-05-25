@@ -41,7 +41,7 @@ This will instruct the universAAL middleware application that it must look for m
 
 Unlike the metadata declaration, this was already there before universAALizing the app. This is because the app relied on intent-based communication for interacting with the client. This however might not be the case of other apps, so in those cases the manifest will have to be modified for this purpose. Each of the service callees will be executed when calling this receiver with one of the declared intents, TURN_ON, TURN_OFF and GET_CONTROLLED_LAMPS. Remember these for the metadata file. 
 
-=== The Metadata ===
+==== The Metadata ====
 
 Next up is the metadata file. In this tutorial we will focus on each separate section for service and context bus. In the server there will be 3 service advertisements (or service callees) and 1 context advertisement (or context publisher). Let´s take a look at the first service callee: 
  
@@ -95,7 +95,7 @@ Now look at the other tags. Action and category are the same as one of the inten
 
 The "reply" action and category is where the response of the service will be sent. In this case the response is the list of lights. It will be sent to a broadcast receiver that listens to intents with these action and category. This receiver is in the universAAL middleware, and will relay the response through the service bus (It may also be, like in this case, that the Android Lighting Client implements a receiver for such intent, where it will receive the list of lights. See the section at the end of the page for details on this dichotomy). 
 
-Lastly, the output key-value pair does the mapping between the output as declared in the serialized service profile and the output as handled by Android. In this case, the output defined in the serialization as http://ontology.igd.fhg.de/LightingServer.owl#controlledLamps will be built as a Resource of type http://ontology.universaal.org/Lighting.owl#LightSource with the URI http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number_array}, where {lamp_number_array} is filled with the value of the intent extra "lamp_number_array" that the app will embed in the response intent. In this particular case that will be an array of numbers, so instead of just one Resource, the output will be list of Resources, each with a different number in its URI. 
+Lastly, the output key-value pair does the mapping between the output as declared in the serialized service profile and the output as handled by Android. In this case, the output defined in the serialization as <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamps</nowiki> will be built as a Resource of type <nowiki>http://ontology.universaal.org/Lighting.owl#LightSource</nowiki> with the URI <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number_array}</nowiki>, where {lamp_number_array} is filled with the value of the intent extra "lamp_number_array" that the app will embed in the response intent. In this particular case that will be an array of numbers, so instead of just one Resource, the output will be list of Resources, each with a different number in its URI. 
 
 Now focus on the second service callee, the one for turning off a light. This is how its metadata looks: 
  
@@ -158,7 +158,7 @@ Now focus on the second service callee, the one for turning off a light. This is
              </serialization>
  </advertisement>
  
-It works like the previous callee, but in this case there are no outputs but an input. The input defined in the serialization as http://ontology.igd.fhg.de/LightingServer.owl#lampURI will be given the value http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number}, where {lamp_number} will be filled with the value of the extra "lamp_number" included in the intent to the Android service. In this case, because no output is expected, there are no "reply" action and category. 
+It works like the previous callee, but in this case there are no outputs but an input. The input defined in the serialization as <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#lampURI</nowiki> will be given the value <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number}</nowiki>, where {lamp_number} will be filled with the value of the extra "lamp_number" included in the intent to the Android service. In this case, because no output is expected, there are no "reply" action and category. 
 
 The service for turning on a light works in the same manner. Finally, let's see the metadata for the context publisher: 
  
@@ -316,7 +316,7 @@ The client only contains requirements sections, which are service callers for th
  
 The serialization represents a service request that requires a Lighting service with an output for several LightSources. This will match the service profile defined in the equivalent service callee in the server (but remember that matches don't need to be exact, they are semantic). The action and category tags are where the intent must be sent by the app. They equal those in the server because these apps were already communicating to each other. If they had different values, the would still communicate thanks to universAAL matchmaking, but not directly through Android. The "reply" action and category is where the response will be sent. The app will have to register a broadcast receiver for those. 
 
-Thanks to the output mappings, the output defined as http://ontology.igd.fhg.de/LightingConsumer.owl#controlledLamps in the serialization will be found in the extra identified by "lamp_number_array" when the response comes to the "reply" receiver. Remember that the server returns an array of Resources, so this will receive an array of their URIs. 
+Thanks to the output mappings, the output defined as <nowiki>http://ontology.igd.fhg.de/LightingConsumer.owl#controlledLamps</nowiki> in the serialization will be found in the extra identified by "lamp_number_array" when the response comes to the "reply" receiver. Remember that the server returns an array of Resources, so this will receive an array of their URIs. 
 
 Now look at the service caller for turning off (which works like the on for turning on): 
  
@@ -370,7 +370,7 @@ Now look at the service caller for turning off (which works like the on for turn
              </serialization>
  </requirement>
  
-In this case there are input mappings instead of outputs. These work by replacing &var1;http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp0&var1; in the serialized request with the value in the extra "lamp_number" that the app inserts in the intent it sends. Notice it covers the entire URI, so the value has to be a URI string. 
+In this case there are input mappings instead of outputs. These work by replacing <nowiki>&var1;http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp0&var1</nowiki>; in the serialized request with the value in the extra "lamp_number" that the app inserts in the intent it sends. Notice it covers the entire URI, so the value has to be a URI string. 
 
 Finally, take a look at the context subscriber metadata: 
  
@@ -413,7 +413,7 @@ Finally, take a look at the context subscriber metadata:
              </serialization>
  </requirement>
  
-The serialization here is a context event pattern, describing the events that will be received. When this happens the receiver will be called with the action and category of this metadata. The output mappings describe that the subject of the context event will be found in the "lamp_number" intent extra, and will have the value encased by the brackets in the <value> tag. For instance, if the Resource value of the Subject has the URI http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp3, the "lamp_number" intent extra will have the value "3". The same happens with the object of the event, but in this case, because instead of a Resource it will be an Integer, the number itself will be stored in the "lamp_brightness" intent extra. 
+The serialization here is a context event pattern, describing the events that will be received. When this happens the receiver will be called with the action and category of this metadata. The output mappings describe that the subject of the context event will be found in the "lamp_number" intent extra, and will have the value encased by the brackets in the <value> tag. For instance, if the Resource value of the Subject has the URI <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp3</nowiki>, the "lamp_number" intent extra will have the value "3". The same happens with the object of the event, but in this case, because instead of a Resource it will be an Integer, the number itself will be stored in the "lamp_brightness" intent extra. 
 
 ==== The Code ====
 
