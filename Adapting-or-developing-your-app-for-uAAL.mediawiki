@@ -1,12 +1,4 @@
-<span style="font-size: small"> [[UAAL_Android_Middleware_Developer_Guide |<< prev]] </span> <span style="font-size: medium"> | [[Home|1]] [[Refactoring_current_middleware|2]] [[High_Level_Design|3]] [[Low_Level_Design_2|4]]  [[Android_Installation_Instructions_and_General_Info|5]] [[UAAL_Android_Middleware_Developer_Guide|6]] [[UAAL_Android_Application_Developer_Guide|7]] [[LightSample_2|8]] <!--[[MW2.0|9]]--> | </span> <span style="font-size: small"> [[LightSample_2 |next >>]] </span> <p align="right">[http://forge.universaal.org/mediawiki/index.php?title=Home&action=pdfbook Download universAAL on Android wiki pages as a PDF book]</p> 
-
-<font size="6">universAAL/Android application developer guide</font>
-
-
-__TOC__
-
-== Introduction ==
-This page explains how to develop or modify an Android application so that it communicates with the Native Android universAAL Middleware Application, and consequently, with the rest of applications connected to universAAL. This process is also called "universAALizing an application. Therefore this page addresses to the developer.
+This page explains how to develop or modify an Android application so that it communicates with the Native Android universAAL Middleware Application (a.k.a. the uAAL app), and consequently, with the rest of applications connected to universAAL. This process is also called "universAALizing" an application.
 
 == Basic Concepts and Design ==
 Before you starting coding you must first understand how the adaptation works and what you will need fur such work. In other words, you need to design the adaptation. It is assumed that you already understand the concepts of universAAL. For what matters to Android applications, you can basically do 4 things: Providing services, requesting services, sending context events and receiving context events. These concepts (services, context and other basic universAAL stuff like ontologies) are not explained here, so you better have read the proper material about universAAL before.
@@ -284,14 +276,3 @@ You will need another broadcast receiver for this, or an existing one. Make sure
 
 == Notes ==
 <references />
-
-== Chapters ==
-*[[Home|1 - Introduction to the UniversAAL on Android]]
-*[[Refactoring_current_middleware|2 - Refactoring middleware sub-task before porting it to Android]]
-*[[High_Level_Design|3 - High Level Design]] 
-*[[Low_Level_Design_2|4 - Low Level Design]] 
-*[[Android_Installation_Instructions_and_General_Info|5 - Android Installation instructions and general info]] 
-*[[UAAL_Android_Middleware_Developer_Guide|6 - universAAL/Android middleware developer guide]]
-*[[UAAL_Android_Application_Developer_Guide|7 - universAAL/Android application developer guide]]
-*[[LightSample_2|8 - Tutorial: universAAL/Android Lighting Example]]
-<!--*[[MW2.0|9 - Tutorial: universAAL/Android with MW 2.0]]-->
