@@ -45,7 +45,7 @@ You have to properly set up the uAAL app before you run it, so it works as you e
 *'''Client identification''': This is equivalent to the tenant ID that identifies this device in the server running uAAL.
 *'''Client password''': Once the password is set and received by the server running uAAL, it can only be modified by the server itself.
 
-You will find that some of the default options are not of your liking. If you wish to change the defaults to speed deployment process, you have to change the source code. [[Importing and building the source#Code_customization:_settings_and_ontologies|Here]] you can see how to do that. 
+You will find that some of the default options are not of your liking. If you wish to change the defaults to speed deployment process, you have to change the source code. [[Importing-and-building-the-source#Customizing_the_code|Here]] you can see how to do that. 
 Have in mind that you can access more advanced configuration options by modifying the config files you will find in the configuration folder. These are the same you would find in a Karaf /etc folder. However we do not recommend modifying them unless you know exactly what you are going to change. 
 
 == Running the app ==
