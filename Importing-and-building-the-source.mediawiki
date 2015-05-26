@@ -31,3 +31,12 @@ However, there is a dirty way to do this: When you imported Google Play Services
 #Locate that copy in your workspace and find the .jar file that contains the actual library (usually in {yourWorkspace}\google-play-services_lib\libs).
 #Open the .jar file (something like WinRAR will do) and start removing the packages you don't need from com/google/android/gms (things like appdatasearch, cast, drive, fitness, games, location, maps, nearby, panorama, wallet, wearable... just don't remove gcm and common packages).
 #Once you are done, refresh and rebuild all projects and uAAL should be ready to run, build or export as any other Android app (e.g. richt click > run as > Android application).
+
+== Using the project as a library ==
+In cases where you are just going to deploy only one app of your own, that uses uAAL, you may find it cumbersome to also have to install uAAL first. In these cases it may be useful to embed uAAL directly into your app.
+
+All Android application projects can be turned into libraries that can be used in other Android projects. The uAAL app is no different, and all you need to do is right-click the uAAL project, go to properties > Android, and check the "Is library" option. Now you will be able to import it as an Android library in any other Android project. To include it, go to the same Android settings window in the destination project and "add" the uAAL project.
+
+There are some additional steps to perform to avoid erros when building, though. First, make sure there are no duplicated dependencies or libraries between your app and uAAL. The most common case is Google Play Services. Remove the dependency from either your app or uAAL (be careful in the case of Play Services if you removed packages from it as described in the previous section).
+
+The other step to perform is merging the Android manifest, so that all Android permissions, services and receivers in uAAL are also copied in the destination app manifest. Be especially careful with activities: You shouldn't have more than one launcher activity. We recommend not setting the uAAL HandlerActivity as a launcher application, and instead add some method from your app to access the uAAL settings activity (in order to be able to configure and start uAAL).
