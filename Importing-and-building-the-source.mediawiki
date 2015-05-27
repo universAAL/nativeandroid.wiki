@@ -9,7 +9,7 @@ Before getting into details, it is assumed that you already know and have instal
 #Once you have imported the Play Services library (remember to make it a copy in your workspace), right click the uAAL app project and select ''properties > Android''. In the bottom box, remove the missing library and add the Play Services library you just imported.
 
 == Importing in Android Studio ==
-Coming soon.
+There is a branch of the uAAL app source as a Gradle-based project, which you can import in the Intelli-J based Android Studio IDE. Just check out the "gradle" branch in GitHub (https://github.com/universAAL/nativeandroid/tree/gradle) and import the project in mw.container.android in Android Studio. No extra configuration steps needed. Just take into account that because of the different project structure it is a bit tricky to keep this branch up to date with the changes in "master", so some fixes may take a while to be committed.
 
 == Customizing the code ==
 You can find an overall description of the structure of the source code in the first [[Design of the uAAL Android App|wiki page]]. One of the reasons you may ant to modify the source code is deployment: to properly run universAAL it must be configured to your needs before it starts. In large deployment scenarios it would be time-consuming to manually set up many installations of the app, so you may find it is better to pre-compile the uAAL app with your own default configurations.
