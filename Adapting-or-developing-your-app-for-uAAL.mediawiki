@@ -104,7 +104,7 @@ The following is the structure of a Service Callee section, which goes into the 
     </serialization>
  </advertisement>
 
-The <code><serialization></code> section in this case contains the Turtle-serialized form of the universAAL service profile you are providing.
+The <code><serialization></code> section in this case contains the Turtle-serialized form of the universAAL service profile you are providing. '''Attention''': Make sure the serialized ServiceProfile has a URI of its own, not being a blank node!.
 
 The <code><action></code> and <code><category></code> are used to build the service intent that will be sent by universAAL to your app when your provided service is requested.
 
