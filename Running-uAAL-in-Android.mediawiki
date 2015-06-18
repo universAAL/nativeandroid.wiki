@@ -20,9 +20,9 @@ For each additional ontology you need, you have to add the "dexed" jar file of t
 *"Dexing" a jar is converting its classes to Dalvik executables (.dex). You have to use the '''dx''' and '''aapt'''n tools included in the Android SDK to generate them (''dx --dex --output=classes.dex {yourjar}'') then add them (''aapt add {yourjar} classes.dex'') 
 *The default folder where you have to place the dexed ontologies in the Android device is {sdcard}/data/felix/ontologies, but you can change it in the uAAL app settings (see below)
 
-Adding the ontology jars may not be enough. If you have multiple jars, you must make sure they are loaded in the right order. You can specify the order adding one of the following files to the folder:
-*''ontologies.cfg'': Comma separated list of the names of the ontology class, with the fully qualified package name
-*''activators.cfg'': Comma separated list of the names of the activator class, only if they have org.universAAL.ontology package prefix.
+Adding the ontology jars may not be enough. If you have multiple jars, you must make sure they are loaded in the right order. Also if your ontology package name is not org.universAAL.ontology it wil not be loaded automatically. You can specify the exact ontologies and their order by adding one or both of the following files to the folder:
+*''ontologies.cfg'': Comma separated list of the names of the ontology class, with the fully qualified package name (but without ''.class'' or ''.java'' extension). E.g: <code>my.domain.DomainOntology, my.other.OtherOntology</code>
+*''activators.cfg'': Comma separated list of the names of the activator class (but without ''.class'' or ''.java'' extension), only if they have org.universAAL.ontology package prefix. E.g: <code>org.universAAL.ontology.DomainActivator, org.universAAL.ontology.OtherActivator</code>
 
 === Settings ===
 
