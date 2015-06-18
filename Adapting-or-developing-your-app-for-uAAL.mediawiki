@@ -117,6 +117,8 @@ When your app has an output declared in the serialized service profile, you have
 
 The <code><key></code> tag must contain the fully qualified (namespace included) URI of the output you want to map, as it appears in the serialization. If the output is a native type or an array of those, then you just need to put a String in the <code><value></code> tag. That will be the extra ID where you must put the output in your response intent. If the output however has to be an ontological Resource, you have to define the <code><value></code> as the following example: <code><value><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp{lamp_number_array}home@http://ontology.universaal.org/Lighting.owl#LightSource</nowiki></value></code>. The string in brackets is the extra ID where you will put the output value as a String. The string after "@" is the Type URI of the Resource that is expected in the output. If you put "12" in the extra "lamp_number_array", this will result in a LightSource object with URI <code><nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp12home</nowiki></code>.
 
+By default your returned call status will always be considered successful. You can change that by adding another Intent extra, with key <code>http://ontology.universAAL.org/uAAL.owl#CallStatus</code>, and the value of your resulting status (one of the names of [https://github.com/universAAL/middleware/blob/master/middleware.core/mw.bus.service.core/src/main/java/org/universAAL/middleware/service/CallStatus.java CallStatus].
+
 === Service Caller ===
 The following is the structure of a Service Caller section, which goes into the service bus requirement section.
 
@@ -156,6 +158,8 @@ The <code><key></code> tag is just a "variable" ID. The <code><value></code> tag
 If your service request requires outputs, you will receive them in a Broadcast intent with the action and category specified in <code><replyAction></code> and <code><replyCategory></code>. The outputs will be embedded as intent extras, mapped as defined in the <code><output></code> sections:
 
 In the <code><output></code> section the <code><key></code> tag must contain the fully qualified URI of the output you desire, as written in the serialization. The <code><value></code> tag contains the intent extra ID you can use to get the value of the output from the intent. If the object is a native type or array, you will get it directly. If it is an ontological Resource, you will get the URI. You can use the brackets to get only the part of the URI you want, just like in the <code><input></code> section of Service Callee.
+
+If a response arrives to your app, it usually means it succeeded. Otherwise you can get the call status by getting, from the response intent, the extra with key <code>http://ontology.universAAL.org/uAAL.owl#CallStatus</code>. The value is the name of the [https://github.com/universAAL/middleware/blob/master/middleware.core/mw.bus.service.core/src/main/java/org/universAAL/middleware/service/CallStatus.java CallStatus].
 
 === Context Publisher ===
 The following is the structure of a Context Publisher section, which goes into the context bus advertisement section.
