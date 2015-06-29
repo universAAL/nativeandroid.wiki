@@ -21,8 +21,8 @@ For each additional ontology you need, you have to add the "dexed" jar file of t
 *The default folder where you have to place the dexed ontologies in the Android device is {sdcard}/data/felix/ontologies, but you can change it in the uAAL app settings (see below)
 
 Adding the ontology jars may not be enough. If you have multiple jars, you must make sure they are loaded in the right order. Also if your ontology package name is not ''org.universAAL.ontology'' it will not be loaded automatically. You can specify the exact ontologies and their order by adding one of the following files to the folder:
-*''ontologies.cfg'': Comma separated list of the names of the ontology class, with the fully qualified package name. E.g: <code>my.domain.first.FirstOntology, my.domain.second.SecondOntology</code>
-*''activators.cfg'': Comma separated list of the names of the activator class, only if they have ''org.universAAL.ontology'' package prefix. E.g: <code>org.universAAL.ontology.FirstActivator, org.universAAL.ontology.SecondActivator</code>
+*''ontologies.cfg'': Comma separated list (no blank spaces) of the names of the ontology class, with the fully qualified package name. E.g: <code>my.domain.first.FirstOntology, my.domain.second.SecondOntology</code>
+*''activators.cfg'': Comma separated list (no blank spaces) of the names of the activator class, only if they have ''org.universAAL.ontology'' package prefix. E.g: <code>org.universAAL.ontology.FirstActivator, org.universAAL.ontology.SecondActivator</code>
 
 === Settings ===
 
