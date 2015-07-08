@@ -4,15 +4,15 @@ This is a tutorial about how to unviersAALize an existing Android Application (o
 
 The Lighting Example of universAAL consists of 3 parts: ontology, server and client. In this case, for Android, the server and client will be considered regular Android applications, and in this tutorial you will see what it takes to make them universAAL-aware. The ontology will not suffer any changes, since it is the "shared knowledge" in universAAL, and remains the same.
 
-First of all, consider the initial Android applications: The server is an Android app showing 4 "virtual" lamps that can be turned on or off. The client is another Android app that allows to execute 3 options: getting a list of lamps, and turning on or off a selected lamp. It is out of scope of this tutorial how to create such Android apps and how they work, but their non-uAALized source is in https://github.com/universAAL/nativeandroid/tree/master/LightingSamples/PureAndroid 
+First of all, consider the Lighting Example Android applications: The server is an Android app showing 4 "virtual" lamps that can be turned on or off. The client is another Android app that allows to execute 3 options: getting a list of lamps, and turning on or off a selected lamp. It is out of scope of this tutorial how to create such Android apps and how they work, here we only deal with how to universAALize them. This is how they look like: 
 
 [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/LightingServer.png | 200px]] [[https://raw.githubusercontent.com/wiki/universAAL/nativeandroid/LightingClient.png | 200px]]
 
-Take into account that if you import these (or the universAALized versions) in your IDE you may have to fix the dependency to the [https://developer.android.com/tools/support-library/features.html#v7-appcompat AppCompat library] (Right-click project > Properties > Android > Add library).
+The source code is available at https://github.com/universAAL/nativeandroid/tree/master/LightingSamples/UniversAALized. Take into account that if you import them in your IDE you may have to fix the dependency to the [https://developer.android.com/tools/support-library/features.html#v7-appcompat AppCompat library] (Right-click project > Properties > Android > Add library).
 
 == UniversAALizing the Apps ==
 
-As you can see in [[Adapting or developing your app for uAAL]], universAALizing an Android app requires 3 steps: Modifying the manifest, including universAAL metadata, and modify the code, if needed. These steps will be applied to the Android apps described above, you can find the resulting sources in https://github.com/universAAL/nativeandroid/tree/master/LightingSamples/UniversAALized 
+We will consider that the Lighting apps started as non-universAALized, and for universAALizing we would need to do 3 steps (as described in [[Adapting or developing your app for uAAL]]): 1) Modifying the manifest, 2) including universAAL metadata, and 3) modify the code. Because the Lighting apps already relied on Intent-based communication, there is no need to change the code - but we'll show how it's done as well.
 
 === Lighting Server ===
 
