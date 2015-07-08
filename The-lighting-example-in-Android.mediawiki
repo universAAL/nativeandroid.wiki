@@ -25,24 +25,24 @@ Let's start by having a look at the Android manifest. We will focus on just the 
 This will instruct the universAAL middleware application that it must look for metadata in the file uaal.xml, that will be in the resources of the app. Then you can take a look at the declaration of the receivers: 
 
  <receiver
-            android:name=".LightCallTurnReceiver"
-            android:enabled="true"
-            android:exported="true" >
-            <intent-filter>
-                <action android:name="org.universaal.nativeandroid.light.CALL_ON" />
-                <action android:name="org.universaal.nativeandroid.light.CALL_OFF" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+   android:name=".LightCallTurnReceiver"
+   android:enabled="true"
+   android:exported="true" >
+   <intent-filter>
+     <action android:name="org.universaal.nativeandroid.light.CALL_ON" />
+     <action android:name="org.universaal.nativeandroid.light.CALL_OFF" />
+     <category android:name="android.intent.category.DEFAULT" />
+   </intent-filter>
  </receiver>
         
  <receiver
-            android:name=".LightCallGetReceiver"
-            android:enabled="true"
-            android:exported="true" >
-            <intent-filter>
-                <action android:name="org.universaal.nativeandroid.light.CALL_GETLAMPS" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+   android:name=".LightCallGetReceiver"
+   android:enabled="true"
+   android:exported="true" >
+   <intent-filter>
+     <action android:name="org.universaal.nativeandroid.light.CALL_GETLAMPS" />
+     <category android:name="android.intent.category.DEFAULT" />
+   </intent-filter>
  </receiver>
 
 Unlike the metadata declaration, this was already there before universAALizing the app. This is because the app relied on intent-based communication for interacting with the client. This however might not be the case of other apps, so in those cases the manifest will have to be modified for this purpose. Each of the service callees will be executed when calling these receivers with one of the declared intents, CALL_ON, CALL_OFF (both handled by the same) and CALL_GETAMPS. Remember these for the metadata file. 
@@ -52,17 +52,17 @@ Unlike the metadata declaration, this was already there before universAALizing t
 Next up is the metadata file. In this tutorial we will focus on each separate section for service and context bus. In the server there will be 3 service advertisements (or service callees) and 1 context advertisement (or context publisher). Let´s take a look at the first service callee: 
  
  <advertisement>
-            <title>Get controlled lamps</title>
-            <description>SERVICE CALLEE PROFILE: Get controlled lamps</description>
-            <action>org.universaal.nativeandroid.light.CALL_GETLAMPS</action>
-            <category>android.intent.category.DEFAULT</category>
-            <replyAction>org.universaal.nativeandroid.light.REPLY_GETLAMPS</replyAction>
-            <replyCategory>android.intent.category.DEFAULT</replyCategory>
-            <output>
-                <key>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamps</key>
-                <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamps}@http://ontology.universaal.org/Lighting.owl#LightSource</value>
-            </output>
-            <serialization>
+   <title>Get controlled lamps</title>
+   <description>SERVICE CALLEE PROFILE: Get controlled lamps</description>
+   <action>org.universaal.nativeandroid.light.CALL_GETLAMPS</action>
+   <category>android.intent.category.DEFAULT</category>
+   <replyAction>org.universaal.nativeandroid.light.REPLY_GETLAMPS</replyAction>
+   <replyCategory>android.intent.category.DEFAULT</replyCategory>
+   <output>
+     <key>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamps</key>
+     <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamps}@http://ontology.universaal.org/Lighting.owl#LightSource</value>
+   </output>
+   <serialization>
                <![CDATA[
  @prefix ns: <http://www.daml.org/services/owl-s/1.1/Service.owl#> .
  @prefix ns1: <http://www.daml.org/services/owl-s/1.1/Process.owl#> .
@@ -91,8 +91,8 @@ Next up is the metadata file. In this tutorial we will focus on each separate se
  :getControlledLamps a :LightingService ,
     <http://ontology.universaal.org/Lighting.owl#Lighting> ;
   ns:presents _:BN000000 .
-]]>
-            </serialization>
+ ]]>
+   </serialization>
  </advertisement>
  
 It is a good idea to have a clear name and description. Now, look at the serialization. This is the serialized form of a universAAL service profile. You must have learnt how to code service profiles in advance, we are not going to explain these now. Just know that this service profile in particular represents a Lighting service that takes no inputs and returns an output which is a list of LightSource. If you know how to code such service profile but are wondering how to obtain the serialized form, you have several options: write it in turtle directly, write a OSGI-based app that passes the ServiceProfile object to the unviersAAL serializer and prints it, or copy it from the universAAL functional manifest of an OSGi-based app that provides it. 
@@ -106,17 +106,17 @@ Lastly, the output key-value pair does the mapping between the output as declare
 Now focus on the second service callee, the one for turning off a light. This is how its metadata looks: 
  
  <advertisement>
-            <title>Turn light off</title>
-            <description>SERVICE CALLEE PROFILE: Turn off a specific light source.</description>
-            <action>org.universaal.nativeandroid.light.CALL_OFF</action>
-            <category>android.intent.category.DEFAULT</category>
-            <replyAction>org.universaal.nativeandroid.light.REPLY_OFF</replyAction>
-            <replyCategory>android.intent.category.DEFAULT</replyCategory>
-			<input>
-			    <key>http://ontology.igd.fhg.de/LightingServer.owl#lampURI</key>
-			    <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamp}</value>
-			</input>
-            <serialization>
+   <title>Turn light off</title>
+   <description>SERVICE CALLEE PROFILE: Turn off a specific light source.</description>
+   <action>org.universaal.nativeandroid.light.CALL_OFF</action>
+   <category>android.intent.category.DEFAULT</category>
+   <replyAction>org.universaal.nativeandroid.light.REPLY_OFF</replyAction>
+   <replyCategory>android.intent.category.DEFAULT</replyCategory>
+   <input>
+     <key>http://ontology.igd.fhg.de/LightingServer.owl#lampURI</key>
+     <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamp}</value>
+   </input>
+   <serialization>
                <![CDATA[
  @prefix ns: <http://www.daml.org/services/owl-s/1.1/Profile.owl#> .
  @prefix pvn: <http://ontology.universAAL.org/uAAL.owl#> .
@@ -163,7 +163,7 @@ Now focus on the second service callee, the one for turning off a light. This is
   :parameterType "http://ontology.universaal.org/Lighting.owl#LightSource"^^xsd:anyURI .
  :ThisPerform a :Perform .
  ]]>
-            </serialization>
+   </serialization>
  </advertisement>
  
 It works like the previous callee, but in this case there are no outputs but an input. The input defined in the serialization as <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#lampURI</nowiki> will be given the value <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#{lamp}</nowiki>, where {lamp} will be filled with the value of the extra "lamp" included in the intent to the Android service. In this case, because no output is expected, there should be no "reply" action and category, but one is added to let the callee send a "succeeded" response and avoid timeouts.
@@ -171,19 +171,19 @@ It works like the previous callee, but in this case there are no outputs but an 
 The service for turning on a light works in the same manner, but with a different brightness value. Finally, let's see the metadata for the context publisher: 
  
  <advertisement>
-            <title>Publish light source brightness</title>
-            <description>CONTEXT PUBLISHER EVENT: Publish changes in brightness of a light source.</description>
-            <action>org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE</action>
-            <category>android.intent.category.DEFAULT</category>
-            <input>
-                <key>var1</key>
-                <value>lamp</value>
-            </input>
-            <input>
-                <key>var2</key>
-                <value>brightness</value>
-            </input>
-            <serialization>
+   <title>Publish light source brightness</title>
+   <description>CONTEXT PUBLISHER EVENT: Publish changes in brightness of a light source.</description>
+   <action>org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE</action>
+   <category>android.intent.category.DEFAULT</category>
+   <input>
+     <key>var1</key>
+     <value>lamp</value>
+   </input>
+   <input>
+     <key>var2</key>
+     <value>brightness</value>
+   </input>
+   <serialization>
                <![CDATA[
  @prefix ph: <http://ontology.universaal.org/PhThing.owl#> .
  @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -192,7 +192,6 @@ The service for turning on a light works in the same manner, but with a differen
  @prefix light: <http://ontology.universaal.org/Lighting.owl#> .
  @prefix ctxt: <http://ontology.universAAL.org/Context.owl#> .
  @prefix owl: <http://www.w3.org/2002/07/owl#> .
-
  <urn:org.universAAL.middleware.context.rdf:ContextEvent#_:c043cf9e99c148f8:be9> ctxt:hasProvider tst:LightServer ;
   a ctxt:ContextEvent ;
   rdf:subject tst:&var1;controlledLamp1&var1; ;
@@ -215,7 +214,7 @@ The service for turning on a light works in the same manner, but with a differen
         ]
     ] .
  ]]>
-            </serialization>
+   </serialization>
  </advertisement>
  
 The serialization represents a context event, and the action and category are where the app has to send an intent when it wants to send the event. The inputs are mappings used to give specific values to fields of the event (the serialized event has some default values). Here, <code>&var1;controlledLamp1&var1</code> will be replaced with the value of the intent extra "lamp", and <code>&var2;100&var2;</code> with the value of the extra "brightness". 
@@ -253,23 +252,23 @@ As always, the metadata file must be declared in the manifest as an XML file in 
 For receiving the context events, a broadcast receiver is declared with the right action and category as filter, and the same is true for when you need to receive the response from the CALL_GETLAMPS service: 
 
  <receiver
-            android:name=".LightReplyReceiver"
-            android:enabled="true"
-            android:exported="true" >
-            <intent-filter>
-                <action android:name="org.universaal.nativeandroid.light.REPLY_GETLAMPS" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+   android:name=".LightReplyReceiver"
+   android:enabled="true"
+   android:exported="true" >
+   <intent-filter>
+     <action android:name="org.universaal.nativeandroid.light.REPLY_GETLAMPS" />
+     <category android:name="android.intent.category.DEFAULT" />
+   </intent-filter>
  </receiver>
         
  <receiver
-            android:name=".LightChangeReceiver"
-            android:enabled="true"
-            android:exported="true" >
-            <intent-filter>
-                <action android:name="org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+   android:name=".LightChangeReceiver"
+   android:enabled="true"
+   android:exported="true" >
+   <intent-filter>
+     <action android:name="org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE" />
+     <category android:name="android.intent.category.DEFAULT" />
+   </intent-filter>
  </receiver>
 
 Remember that receivers can also be registered programatically, instead of in the manifest, so they don't stay always active.
@@ -279,17 +278,17 @@ Remember that receivers can also be registered programatically, instead of in th
 The client only contains requirements sections, which are service callers for the service bus, and context subscribers for the context bus. The first service caller is for getting the list of lamps: 
  
  <requirement>
-            <title>Get all light sources</title>
-            <description>SERVICE CALLER REQUEST: Get a list of all light sources.</description>
-            <action>org.universaal.nativeandroid.light.CALL_GETLAMPS</action>
-            <category>android.intent.category.DEFAULT</category>
-            <replyAction>org.universaal.nativeandroid.light.REPLY_GETLAMPS</replyAction>
-            <replyCategory>android.intent.category.DEFAULT</replyCategory>
-            <output>
-                <key>http://ontology.igd.fhg.de/LightingConsumer.owl#controlledLamps</key>
-                <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamps}</value>
-            </output>
-            <serialization>
+   <title>Get all light sources</title>
+   <description>SERVICE CALLER REQUEST: Get a list of all light sources.</description>
+   <action>org.universaal.nativeandroid.light.CALL_GETLAMPS</action>
+   <category>android.intent.category.DEFAULT</category>
+   <replyAction>org.universaal.nativeandroid.light.REPLY_GETLAMPS</replyAction>
+   <replyCategory>android.intent.category.DEFAULT</replyCategory>
+   <output>
+     <key>http://ontology.igd.fhg.de/LightingConsumer.owl#controlledLamps</key>
+     <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamps}</value>
+   </output>
+   <serialization>
                <![CDATA[
  @prefix ns: <http://ontology.igd.fhg.de/LightingConsumer.owl#> .
  @prefix pvn: <http://ontology.universAAL.org/uAAL.owl#> .
@@ -314,7 +313,7 @@ The client only contains requirements sections, which are service callers for th
   ] .
  ns:controlledLamps a :Output .
  ]]>
-            </serialization>
+   </serialization>
  </requirement>
  
 The serialization represents a service request that requires a Lighting service with an output for several LightSources. This will match the service profile defined in the equivalent service callee in the server (but remember that matches don't need to be exact, they are semantic). The action and category tags are where the intent must be sent by the app. They equal those in the server because these apps were already communicating to each other. If they had different values, the would still communicate thanks to universAAL matchmaking, but not directly through Android (more on this on the last section). The "reply" action and category is where the response will be sent. The app must have a broadcast receiver for those. 
@@ -324,15 +323,15 @@ Thanks to the output mappings, the output defined as <nowiki>http://ontology.igd
 Now look at the service caller for turning off (which works like the one for turning on): 
  
  <requirement>
-            <title>Turn light source off</title>
-            <description>SERVICE CALLER REQUEST: Turn off a specific light source.</description>
-            <action>org.universaal.nativeandroid.light.CALL_OFF</action>
-            <category>android.intent.category.DEFAULT</category>
-            <input>
-                <key>var1</key>
-                <value>lamp</value>
-            </input>
-            <serialization>
+   <title>Turn light source off</title>
+   <description>SERVICE CALLER REQUEST: Turn off a specific light source.</description>
+   <action>org.universaal.nativeandroid.light.CALL_OFF</action>
+   <category>android.intent.category.DEFAULT</category>
+   <input>
+     <key>var1</key>
+     <value>lamp</value>
+   </input>
+   <serialization>
                <![CDATA[
  @prefix owl: <http://www.w3.org/2002/07/owl#> .
  @prefix ns: <http://ontology.universaal.org/PhThing.owl#> .
@@ -370,7 +369,7 @@ Now look at the service caller for turning off (which works like the one for tur
     ns:Device ,
     ns:PhysicalThing .
  ]]>
-            </serialization>
+   </serialization>
  </requirement>
  
 In this case there are input mappings instead of outputs. These work by replacing <code>&var1;controlledLamp0&var1;</code> in the serialized request with the value in the extra "lamp_number" that the app inserts in the intent it sends. Notice it covers the URI suffix, so the value has to be the name of the lamp. 
@@ -378,19 +377,19 @@ In this case there are input mappings instead of outputs. These work by replacin
 Finally, take a look at the context subscriber metadata: 
  
  <requirement>
-            <title>Subscribe to light sources</title>
-            <description>CONTEXT SUBSCRIBER PATTERN: Receive all changes of light source brightness</description>
-            <action>org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE</action>
-            <category>android.intent.category.DEFAULT</category>
-            <output>
-                <key>http://www.w3.org/1999/02/22-rdf-syntax-ns#subject</key>
-                <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamp}</value>
-            </output>
-            <output>
-                <key>http://www.w3.org/1999/02/22-rdf-syntax-ns#object</key>
-                <value>brightness</value>
-            </output>
-            <serialization>
+   <title>Subscribe to light sources</title>
+   <description>CONTEXT SUBSCRIBER PATTERN: Receive all changes of light source brightness</description>
+   <action>org.universaal.nativeandroid.light.EVENT_LIGHTCHANGE</action>
+   <category>android.intent.category.DEFAULT</category>
+   <output>
+     <key>http://www.w3.org/1999/02/22-rdf-syntax-ns#subject</key>
+     <value>http://ontology.igd.fhg.de/LightingServer.owl#{lamp}</value>
+   </output>
+   <output>
+     <key>http://www.w3.org/1999/02/22-rdf-syntax-ns#object</key>
+     <value>brightness</value>
+   </output>
+   <serialization>
                <![CDATA[
  @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
  @prefix ns: <http://ontology.universaal.org/Lighting.owl#> .
@@ -413,7 +412,7 @@ Finally, take a look at the context subscriber metadata:
     ] .
  ns:LightSource a :Class .
  ]]>
-            </serialization>
+   </serialization>
  </requirement>
  
 The serialization here is a context event pattern, describing the events that will be received. When this happens the receiver will be called with the action and category of this metadata. The output mappings describe that the subject of the context event will be found in the "lamp" intent extra, and will have the value encased by the brackets in the <value> tag. For instance, if the Resource value of the Subject has the URI <nowiki>http://ontology.igd.fhg.de/LightingServer.owl#controlledLamp3</nowiki>, the "lamp" intent extra will have the value "controlledLamp3". The same happens with the object of the event, but in this case, because instead of a Resource it will be an Integer, the number itself will be stored in the "brightness" intent extra. 
