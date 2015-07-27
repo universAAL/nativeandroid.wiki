@@ -17,6 +17,8 @@ You can find an overall description of the structure of the source code in the f
 You can find a description of all settings and options [[Running uAAL in Android#Settings|here]]. If you would like to set your own defaults, you would need to modify the following:
 *Open the AppConstants.java class in org.universAAL.android.utils. At the bottom you will find all the defaults for the settings. Set them to your own values.
 *Open the defaults.xml file in the res/values resource folder. It also contains the default settings. Make sure they are the same as in AppConstants.java.
+
+Another option is using Android intents to configure the uAAL settings in runtime. [[Running uAAL in Android#Settings|Check this]] too to see how to do it.
 ===Ontologies===
 The uAAL app includes the core ontologies of universAAL: phWorld, profile, unit and measurement. You can add any other ontology you want by modifying the following:
 #[[Running uAAL in Android#Ontologies|Dex]] the jar files of the ontologies you want to include, and change their names so they use only alphanumeric characters (i.e. no dots).
@@ -40,3 +42,5 @@ All Android application projects can be turned into libraries that can be used i
 There are some additional steps to perform to avoid erros when building, though. First, make sure there are no duplicated dependencies or libraries between your app and uAAL. The most common case is Google Play Services. Remove the dependency from either your app or uAAL (be careful in the case of Play Services if you removed packages from it as described in the previous section).
 
 The other step to perform is merging the Android manifest, so that all Android permissions, services and receivers in uAAL are also copied in the destination app manifest. Be especially careful with activities: You shouldn't have more than one launcher activity. We recommend not setting the uAAL HandlerActivity as a launcher activity, and instead add some method from your app to access the uAAL SettingsActivity (in order to be able to configure and start uAAL).
+
+If you decide to "hide" uAAL using it as a library in your app, and not showing its interface, remember that you can modify the [[Running uAAL in Android#Settings|settings]] and [[Running uAAL in Android#Running_the_app|start/stop]] the middleware through Android intents.
