@@ -40,6 +40,8 @@ In cases where you are going to deploy an app of your own that uses uAAL, you ma
 ===Before converting to library===
 We recommend removing the Intent Filter of HandlerActivity from the uAAL manifest. This prevents having multiple activities in the launcher. Instead, you can add some method from your app to access the uAAL SettingsActivity. Remember however that you can modify the [[Running uAAL in Android#Settings|settings]] and [[Running uAAL in Android#Running_the_app|start/stop]] the middleware through Android intents too.
 
+If you are embedding uAAL in your app, remember you probably want to customize the ontologies and settings in the source. Check the previous sections.
+
 '''IMPORTANT''': The uAAL MW usually blocks some threads and can kill its own process. To protect your app, add ''android:process=":uaal"'' as an attribute to all non-activity components (receivers, services...) '''in the uAAL manifest'''.
 
 ===Convert to library in Eclipse===
@@ -51,7 +53,9 @@ The other step to perform is merging the Android manifest, so that all Android p
 
 ===Convert to library in Android Studio===
 Check [http://developer.android.com/intl/es/sdk/installing/create-project.html#SettingUpLibraryModule this] if you use the Gradle version of uAAL in Android Studio, to turn it into a library. Later you can import it in your app in different ways:
-**Import the full source as another module into your project ''File > New > Import Module...'' (Not Recommended).
-**Import the library 'aar' binary into your project ''File > New > New Module... > Import JAR/AAR''.
-**Import the library 'aar' binary into your app 'libs' folder. 
-To generate the 'aar' from uAAL once it has been turned into a library, execute the 'assembleRelease' Gradle task. The file will be in the ''build/outputs/aar''.
+
+*Import the full source as another module into your project: ''File > New > Import Module...'' (Not Recommended).
+*Import the library 'aar' binary into your project: ''File > New > New Module... > Import JAR/AAR''.
+*Import the library 'aar' binary into your app 'libs' folder. 
+
+For the last 2 options you need the 'aar' binary. To generate it from uAAL (once it is a library), execute the 'assembleRelease' Gradle task. The file will be in the ''build/outputs/aar''.
