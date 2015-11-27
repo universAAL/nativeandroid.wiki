@@ -35,12 +35,23 @@ However, there is a dirty way to do this: When you imported Google Play Services
 #Once you are done, refresh and rebuild all projects and uAAL should be ready to run, build or export as any other Android app (e.g. richt click > run as > Android application).
 
 == Using the project as a library ==
-In cases where you are just going to deploy only one app of your own, that uses uAAL, you may find it cumbersome to also have to install uAAL first. In these cases it may be useful to embed uAAL directly into your app.
+In cases where you are going to deploy an app of your own that uses uAAL, you may find it cumbersome to also have to install uAAL first. In these cases it may be useful to embed uAAL directly into your app. All Android application projects can be turned into libraries that can be used in other Android projects. The uAAL app is no different.
 
-All Android application projects can be turned into libraries that can be used in other Android projects. The uAAL app is no different, and all you need to do is right-click the uAAL project, go to properties > Android, and check the "Is library" option. Now you will be able to import it as an Android library in any other Android project. To include it, go to the same Android settings window in the destination project and "add" the uAAL project. ''Check [http://developer.android.com/intl/es/sdk/installing/create-project.html#SettingUpLibraryModule this] if you use the Gradle version in Android Studio.
+===Before converting to library===
+We recommend removing the Intent Filter of HandlerActivity from the uAAL manifest. This prevents having multiple activities in the launcher. Instead, you can add some method from your app to access the uAAL SettingsActivity. Remember however that you can modify the [[Running uAAL in Android#Settings|settings]] and [[Running uAAL in Android#Running_the_app|start/stop]] the middleware through Android intents too.
+
+'''IMPORTANT''': The uAAL MW usually blocks some threads and can kill its own process. To protect your app, add ''android:process=":uaal"'' as an attribute to all non-activity components (receivers, services...) '''in the uAAL manifest'''.
+
+===Convert to library in Eclipse===
+All you need to do is right-click the uAAL project, go to properties > Android, and check the "Is library" option. Now you will be able to import it as an Android library: go to the same Android settings window in the destination project and "add" the uAAL project.
 
 There are some additional steps to perform to avoid erros when building, though. First, make sure there are no duplicated dependencies or libraries between your app and uAAL. The most common case is Google Play Services. Remove the dependency from either your app or uAAL (be careful in the case of Play Services if you removed packages from it as described in the previous section).
 
-The other step to perform is merging the Android manifest, so that all Android permissions, services and receivers in uAAL are also copied in the destination app manifest. Be especially careful with activities: You shouldn't have more than one launcher activity. We recommend not setting the uAAL HandlerActivity as a launcher activity, and instead add some method from your app to access the uAAL SettingsActivity (in order to be able to configure and start uAAL).
+The other step to perform is merging the Android manifest, so that all Android permissions, services and receivers in uAAL are also copied in your app manifest.
 
-If you decide to "hide" uAAL using it as a library in your app, and not showing its interface, remember that you can modify the [[Running uAAL in Android#Settings|settings]] and [[Running uAAL in Android#Running_the_app|start/stop]] the middleware through Android intents. Just take into account that stopping the middleware may kill the process it is running in, so you may want to declare all uAAL manifest elements in a separate ''android:process''.
+===Convert to library in Android Studio===
+Check [http://developer.android.com/intl/es/sdk/installing/create-project.html#SettingUpLibraryModule this] if you use the Gradle version of uAAL in Android Studio, to turn it into a library. Later you can import it in your app in different ways:
+**Import the full source as another module into your project ''File > New > Import Module...'' (Not Recommended).
+**Import the library 'aar' binary into your project ''File > New > New Module... > Import JAR/AAR''.
+**Import the library 'aar' binary into your app 'libs' folder. 
+To generate the 'aar' from uAAL once it has been turned into a library, execute the 'assembleRelease' Gradle task. The file will be in the ''build/outputs/aar''.
