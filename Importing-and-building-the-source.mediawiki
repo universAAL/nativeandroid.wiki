@@ -23,6 +23,7 @@ Another option is using Android intents to configure the uAAL settings in runtim
 The uAAL app includes the core ontologies of universAAL: phWorld, profile, unit and measurement. You can add any other ontology you want by modifying the following:
 #[[Running uAAL in Android#Ontologies|Dex]] the jar files of the ontologies you want to include, and change their names so they use only alphanumeric characters (i.e. no dots).
 #Place the dexed jar files in the res/raw fodler of the uAAL app project.
+#Change their extension from '.jar' to something else, like '.ja' (This is to prevent a bug in Android Studio).
 #Open the Config.java class from org.universAAL.android.utils
 #Find the "createFiles" method and uncomment the commented lines you will find there. Follow the examples there but with the ontologies you added. Make sure you put them in the right ontology startup order (If you use ''ontologies.cfg'' or ''activators.cfg'' to determine the order, add that file here too, the same way).
 
