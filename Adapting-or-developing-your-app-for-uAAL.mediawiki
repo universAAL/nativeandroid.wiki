@@ -234,7 +234,7 @@ If you want to provide a service callee you will need an Android Broadcast Recei
         <action android:name="org.universaal.nativeandroid.lightserver.GET_CONTROLLED_LAMPS" />
         <category android:name="android.intent.category.DEFAULT" />
     </intent-filter>
- </service>
+ </receiver>
 
 Notice that "enabled" determines that the receiver is working, and "exported" that it is reachable by other applications. Which is the case of universAAL. You can also register broadcast receivers programatically.
 
