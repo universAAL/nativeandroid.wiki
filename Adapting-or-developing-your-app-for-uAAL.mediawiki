@@ -80,14 +80,14 @@ You can use encoding "iso-8859-1" or "utf-8". The file has just two sections, on
 In the service bus, advertisements are Service Callees, and requirements are Service Callers. In context bus, advertisements are Context Publishers and requirements are Context Subscribers.
 
 === Service Callee ===
-The following is the structure of a Service Callee section, which goes into the service bus advertisement section.
+The following is the structure of a Service Callee section, which goes into the service bus advertisement section. (WARNING: Because of Wiki editing issues, replyAction and replyCategory tags appear closed in lower case. The right way is to use upper case A and C respectively)
 
  <advertisement>
     <title> <! -- SHORT TITLE OF THE CALLEE --> </title>
     <description> <! -- DESCRIPTION OF THE CALLEE --> </description>
     <action> <! -- INTENT ACTION TO THE APP --> </action>
     <category> <! -- INTENT CATEGORY TO THE APP --> </category>
-    <replyAction> <! -- INTENT ACTION TO THE MW FOR THE REPLY --> </replyAction>
+    <replyAction> <! -- INTENT ACTION TO THE MW FOR THE REPLY --></replyAction>
     <replyCategory> <! -- INTENT CATEGORY TO THE MW FOR THE REPLY--> </replyCategory>
     <input>
         <key> </key>
