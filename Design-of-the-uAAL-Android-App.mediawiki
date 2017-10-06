@@ -52,7 +52,7 @@ The middleware service is the core class (MiddlewareService) and component of th
 #The universAAL middleware is started.
 #An intent with action ONT_REG_ALL is sent to the ontology service, which will load up all ontologies.
 #If the device is connected to a Wifi Network, it will start the jSLP and jGroups connectors in order to discover other universAAL instances. If there is no such connection, a mock up empty version of jSLP and jGroups connectors is started that do nothing
-#If set up, the uSpace Gateway or the Remote API connection is started, which will connect the device to a remote node.
+#If set up, the uSpace Gateway, REST API or the Remote API connection is started, which will connect the device to a remote node.
 #An intent with action PCK_REG_ALL is sent to the scan service, which will start all proxies of universAALized apps.
 When the service is stopped for whatever reason (mainly because the user stopped it from the activity, or because it is killed by Android due to lack of memory) the inverse process is followed. 
 If an intent is sent with an action to the middleware service, this is what it does depending on such action: 
