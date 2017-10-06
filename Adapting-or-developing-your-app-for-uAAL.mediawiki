@@ -149,7 +149,7 @@ In this case the <code><serialization></code> is of the Service Request you want
 
 The <code><action></code> and <code><category></code> in this case are for the broadcast intent that your app has to send, and will be handled by the middleware.
 
-Notice the <code><remote></code> tag. It is an optional tag only used for callers that need to access service callees in a remote uSpace when the connection is being established through the uSpace Gateway or Remote API. To enable it, the content must be in the form: <code>URIofthecalledservice@NAMESPACEofthecalledserver</code> for the Gateway, or just be present for the Remote API.
+Notice the <code><remote></code> tag. It is an optional tag only used for callers that need to access service callees in a remote uSpace when the connection is being established through the uSpace Gateway, REST or Remote API. To enable it, the content must be in the form: <code>URIofthecalledservice@NAMESPACEofthecalledserver</code> for the Gateway, or just be present for the Remote API or REST API.
 ====Inputs====
 Because Service Request are not generic, if the request contains inputs, the serialization will contain actual values. You can replace them with the help of the <code><input></code> section:
 
@@ -210,7 +210,7 @@ The serialization is of a Context Event Pattern, indicating which events you are
 
 The <code><action></code> and <code><category></code> are those of an intent that will be sent to your app, which must implement a Broadcast receiver for those. These are sent every time a matching event is sent from the middleware.
 
-There is also the optional <code><remote></code> tag. In this case it identifies that context events should also be received from the remote uSpace when the uSpace Gateway or Remote API are active. To activate this, the tag has to be present, with any value.
+There is also the optional <code><remote></code> tag. In this case it identifies that context events should also be received from the remote uSpace when the uSpace Gateway, REST or Remote API are active. To activate this, the tag has to be present, with any value.
 ====Outputs====
 You can extract values of the event from the received intent thanks to the <code><output></code> mappings: The <code><key></code> must contain the URI of the context event property you are interested in. You should just limit yourself to the subject, predicate and object properties of the event <ref>Their URIs are: <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#subject</nowiki></code> , <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate</nowiki></code> and <code><nowiki>http://www.w3.org/1999/02/22-rdf-syntax-ns#object</nowiki></code></ref>, but you can access deeper resources by specifying the property path (properties URIs separated by blank spaces)<ref>For instance, if an event has a BloodPressureMeasurement object, but you want the numeric value of the systolic pressure, you can navigate to it with this output definition:<code><nowiki>
  <output>
