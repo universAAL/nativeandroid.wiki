@@ -72,3 +72,6 @@ One of the most interesting features of the uAAL Android app is that it can conn
 Once configured you can start first one instance (preferably the Service Coordinator one) then the other. If everything is correct, you can type the command "universaal:peers" in Karaf and you should see two nodes (both marked as uSpace COORDINATOR - this is OK). 
 
 '''ATTENTION''': There is an issue with how WiFi connection works in Android 5.0 and above. In this version now Android does not use a WiFi connection if it has no Internet access, and instead it still uses the mobile data network. If you are going to test WiFi connectivity in such scenario, enable Plane Mode first to disable the mobile data network, then enable WiFi to make sure its connection is used.
+
+== Notes ==
+<references />
