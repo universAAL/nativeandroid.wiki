@@ -55,8 +55,7 @@ The other step to perform is merging the Android manifest, so that all Android p
 ===Convert to library in Android Studio===
 Check [https://developer.android.com/studio/projects/android-library.html#Convert this] out if you use the Gradle version of uAAL in Android Studio, to turn it into a library. Later you can import it in your app in different ways:
 
-*Import the full source as another module into your project: ''File > New > Import Module...'' (Not Recommended).
-*Import the library 'aar' binary into your project: ''File > New > New Module... > Import JAR/AAR''.
-*Import the library 'aar' binary into your app 'libs' folder. 
+*Import the full source as another module into your project: ''File > New > Import Module...'' . You will need to copy the repositories in the mwcontainerandroid gradle file and paste them into your project repositories section in your gradle file.
+*Import the library 'aar' binary into your project: ''File > New > New Module... > Import JAR/AAR''. You may find problems with missing classes when running it. In that case check out [https://stackoverflow.com/questions/29857141/using-aar-noclassdeffounderror-but-class-exists-and-is-dexed this issue]
 
-For the last 2 options you need the 'aar' binary. To generate it from uAAL (once it is a library), execute the 'assembleRelease' Gradle task. The file will be in the ''build/outputs/aar''.
+For the last option you need the 'aar' binary. To generate it from uAAL (once it is a library), execute the 'assembleRelease' Gradle task or the Android Studio 'Build APK' command. The file will be in the module's ''build/outputs/aar''.
