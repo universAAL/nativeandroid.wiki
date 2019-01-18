@@ -61,7 +61,12 @@ Once everything is configured properly, you are ready to start the uAAL app. Acc
 
 Once started, Android will try to keep uAAL always running, and restarting it if it stops. That also means that if a fatal error makes uAAL crash, it will repeat continuously. If you find this problem, you have to "force close" the uAAL app. Do this from Android settings > applications > uAAL > Force close. Take into account that an app that has been "force closed" will not be started by the system (e.g: with WiFi connection changes or from other apps). It then can only be started manually.
 
-Just like you can modify the uAAL app settings through Android intents, you can also start or stop the Middleware from your own app. Just send an intent with one of these actions: ''org.universAAL.android.action.SYS_START'' or ''org.universAAL.android.action.SYS_STOP''. '''Your app will require the permission''' '''''org.universAAL.android.permission.SYS'''''. You can also make your app receive the broadcast intents ''org.universAAL.android.action.NOTIF_STARTED'' and ''org.universAAL.android.action.NOTIF_STOPPED'' sent by uAAL when the MW has completed starting or stopping.
+Just like you can modify the uAAL app settings through Android intents, you can also start or stop the Middleware from your own app.
+
+'''IMPORTANT: As of Android SDK 27 (Oreo) it is not possible to send the "implicit intents" described here. You will have to send them to ''the org.universAAL.android.receivers.RestartReceiver.class'' as an "explicit intent", which means you have to include the uAAL Android MW as a [https://github.com/universAAL/nativeandroid/wiki/Importing-and-building-the-source#Using_the_project_as_a_library library]. You will also be unable to receive restart feedback notification broadcast intents.'''
+
+
+Just send an intent with one of these actions: ''org.universAAL.android.action.SYS_START'' or ''org.universAAL.android.action.SYS_STOP''. '''Your app will require the permission''' '''''org.universAAL.android.permission.SYS'''''. You can also make your app receive the broadcast intents ''org.universAAL.android.action.NOTIF_STARTED'' and ''org.universAAL.android.action.NOTIF_STOPPED'' sent by uAAL when the MW has completed starting or stopping.
 
 == Connecting to PC ==
 
